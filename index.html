@@ -91,11 +91,23 @@ body{
   background:var(--card);border:1px solid var(--border);border-radius:18px;
   padding:12px 16px;margin-bottom:14px;display:flex;align-items:center;gap:12px;
   box-shadow:0 2px 8px var(--shadow);
+  transition: border-color 0.3s;
 }
 .progress-bar-bg{background:rgba(255,255,255,.08);height:10px;flex:1;border-radius:20px;overflow:hidden}
-.progress-fill{background:linear-gradient(90deg,var(--accent),var(--accent2));height:10px;width:0%;transition:width .25s}
-.progress-text{font-weight:800;color:var(--accent2);min-width:42px;text-align:right;font-size:.95rem}
+.progress-fill{height:10px;width:0%;transition:width .25s, background .3s}
+.progress-text{font-weight:800;min-width:42px;text-align:right;font-size:.95rem;transition: color 0.3s;}
 .progress-label{font-size:.8rem;color:var(--muted)}
+
+/* Work Day Colors */
+.progress-card.work-day { border-color: var(--accent2); }
+.progress-card.work-day .progress-fill { background: linear-gradient(90deg,var(--accent),var(--accent2)); }
+.progress-card.work-day .progress-text { color: var(--accent2); }
+
+/* Off Day Colors */
+.progress-card.off-day { border-color: var(--warn); }
+.progress-card.off-day .progress-fill { background: var(--warn); }
+.progress-card.off-day .progress-text { color: var(--warn); }
+
 /* ---------- Sections ---------- */
 .section{background:var(--card);border:1px solid var(--border);border-radius:18px;margin-bottom:12px;overflow:hidden;box-shadow:0 2px 8px var(--shadow)}
 .section-header{padding:14px 16px;background:var(--card2);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none;gap:8px}
@@ -219,9 +231,9 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
   <!-- WEEK NAVIGATION & SCHEDULE -->
   <div class="no-print">
     <div class="week-nav">
-      <button onclick="changeWeek(-1)">&lt;--</button>
+      <button onclick="changeWeek(-1)">⬅️</button>
       <div class="title" onclick="resetToCurrentWeek()" id="weekTitle">This Week</div>
-      <button onclick="changeWeek(1)">--&gt;</button>
+      <button onclick="changeWeek(1)">➡️</button>
     </div>
     <div class="work-row" id="workSchedule"></div>
   </div>
@@ -236,7 +248,7 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
   </div>
 
   <!-- SHIFT PROGRESS -->
-  <div class="progress-card no-print">
+  <div class="progress-card no-print" id="shiftTimerCard">
     <div class="progress-label">Shift Timer</div>
     <div class="progress-bar-bg"><div class="progress-fill" id="progressFill"></div></div>
     <div class="progress-text" id="progressText">0%</div>
@@ -259,7 +271,7 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
   <!-- FOOTER -->
   <div class="footer">
     <div class="crafted">✨ Crafted by dzul art ✨</div>
-    <div class="no-print">Masjid Al-Khair · v2.3 · 2km walk daily 💪</div>
+    <div class="no-print">Masjid Al-Khair · v2.4 · 2km walk daily 💪</div>
   </div>
 
 </div>
@@ -281,10 +293,9 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
     
     <div id="shiftEarnings" style="margin-top:10px;font-weight:800;color:var(--accent2);font-size:1.1rem;text-align:center;"></div>
     
-    <!-- CLEAR, FOOLPROOF BUTTONS -->
     <div class="actions" style="justify-content: space-between; margin-top: 20px;">
-      <button class="btn alt" onclick="toggleDayOff()" id="btnDayOff" style="flex: 1; padding: 12px 8px;">Toggle OFF</button>
-      <button class="btn" onclick="saveShift()" style="flex: 1;">💾 Save</button>
+      <button class="btn alt" onclick="toggleDayOff()" id="btnDayOff" style="flex: 1; padding: 12px 8px;">Toggle Status</button>
+      <button class="btn" onclick="saveShift()" style="flex: 1;">💾 Save Changes</button>
     </div>
     <div class="actions" style="margin-top: 10px;">
       <button class="btn danger" onclick="closeModal('shiftModal')" style="width: 100%;">Close</button>
@@ -297,9 +308,9 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
   <div class="modal-card">
     <h3>❓ How to use <button onclick="closeModal('helpModal')">×</button></h3>
     <ul>
-      <li><strong>Week Navigation:</strong> Use <-- and --> to view past or future weeks. Click "This Week" to snap back.</li>
-      <li><strong>Shift Timer:</strong> Shows how much of the 4:30 AM – 9:00 AM shift is left.</li>
-      <li><strong>Timesheet & Pay:</strong> Tap any day to edit shift times, rates, or toggle your WORK/OFF status. The app remembers it for all future weeks.</li>
+      <li><strong>Week Navigation:</strong> Use ⬅️ and ➡️ to view past or future weeks. Click "This Week" to snap back.</li>
+      <li><strong>Shift Timer:</strong> Shows shift progress. <span style="color:var(--accent2)">Green</span> means work day. <span style="color:var(--warn)">Orange</span> means OFF day.</li>
+      <li><strong>Timesheet & Pay:</strong> Tap any day to edit times/rates or toggle your status. Changing a day sets it as the permanent default for future weeks.</li>
       <li><strong>Print A:</strong> Prints the daily checklist. <strong>Print B:</strong> Prints the monthly salary claim table.</li>
     </ul>
   </div>
@@ -363,7 +374,7 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
 /* =========================================================
    STATE & DEFAULTS
    ========================================================= */
-const STORAGE = 'subuh_duty_v5';
+const STORAGE = 'subuh_duty_v6';
 const PRAYER_KEYS = ['Subuh','Syuruk','Dzohor','Asar','Maghrib','Isyak'];
 const DEFAULT_PRAYERS = {Subuh:'05:40',Syuruk:'07:00',Dzohor:'13:10',Asar:'16:30',Maghrib:'19:05',Isyak:'20:15'};
 
@@ -433,7 +444,8 @@ let state = {
   weeklyTemplate: null
 };
 
-let currentWeekOffset = 0; // 0 = this week, -1 = last week, 1 = next week
+let currentWeekOffset = 0; 
+const START_DATE = new Date('2026-12-07T00:00:00'); // Mon, 7 Dec 2026
 
 /* =========================================================
    PERSISTENCE
@@ -585,6 +597,17 @@ function renderPrayerGrid(){
 
 function updateShiftTimer() {
   const now = new Date();
+  
+  // Determine if today is a work day or off day
+  const todayObj = getDayObj(now);
+  const card = document.getElementById('shiftTimerCard');
+  
+  if (todayObj.work) {
+    card.className = 'progress-card no-print work-day';
+  } else {
+    card.className = 'progress-card no-print off-day';
+  }
+
   const currentMin = now.getHours() * 60 + now.getMinutes();
   const startMin = 4 * 60 + 30; 
   const endMin = 9 * 60; 
@@ -604,10 +627,30 @@ function updateShiftTimer() {
 function getDayObj(date) {
   const dateStr = date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
   
+  // 1. If this specific date has been manually overridden, use it
   if (state.schedule[dateStr]) {
     return state.schedule[dateStr];
   }
   
+  // 2. Check if it falls in the custom start week (Dec 7 - Dec 13)
+  // We compare timestamps to avoid timezone issues
+  const dTime = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const startWeekTime = new Date(2026, 11, 7).getTime(); // 7 Dec 2026
+  const endWeekTime = new Date(2026, 11, 13).getTime();  // 13 Dec 2026
+  
+  if (dTime >= startWeekTime && dTime <= endWeekTime) {
+    // Only Sunday 13 Dec is WORK
+    const isWork = (date.getDay() === 0); 
+    return {
+      work: isWork,
+      start: "04:30",
+      end: "09:00",
+      rate1: 12,
+      rate2: 10
+    };
+  }
+  
+  // 3. If we have a saved weekly template (from user edits), apply it
   if (state.weeklyTemplate) {
     const dayIndex = date.getDay(); 
     const template = state.weeklyTemplate[dayIndex];
@@ -620,8 +663,10 @@ function getDayObj(date) {
     };
   }
   
+  // 4. Hardcoded default for future weeks (Tue, Thu, Sat, Sun)
+  const defaultWorkDays = [0, 2, 4, 6]; // Sun=0, Tue=2, Thu=4, Sat=6
   return {
-    work: false,
+    work: defaultWorkDays.includes(date.getDay()),
     start: "04:30",
     end: "09:00",
     rate1: 12,
@@ -698,7 +743,21 @@ function renderWorkSchedule(){
 }
 
 function changeWeek(dir) {
-  currentWeekOffset += dir;
+  const newOffset = currentWeekOffset + dir;
+  
+  // Prevent going back before Mon, 7 Dec 2026
+  const today = new Date();
+  const currentDayOfWeek = today.getDay(); 
+  const distanceToMonday = (currentDayOfWeek === 0 ? 6 : currentDayOfWeek - 1);
+  const mondayOfThisWeek = new Date(today);
+  mondayOfThisWeek.setDate(today.getDate() - distanceToMonday + (newOffset * 7));
+  
+  const startTime = new Date(2026, 11, 7).getTime();
+  if (mondayOfThisWeek.getTime() < startTime) {
+    return; // Block navigation before start date
+  }
+  
+  currentWeekOffset = newOffset;
   renderWorkSchedule();
 }
 function resetToCurrentWeek() {
@@ -728,13 +787,15 @@ function openShiftModal(isoStr) {
   document.getElementById('shiftRate2').value = dayObj.rate2;
   
   const btnOff = document.getElementById('btnDayOff');
+  const isOverride = state.schedule[currentEditDate] !== undefined;
+  
   if (dayObj.work) {
-    btnOff.textContent = 'STATUS: WORK ✅';
+    btnOff.textContent = isOverride ? 'Status: Permanent Work ✅' : 'Status: Work ✅';
     btnOff.className = 'btn alt';
     btnOff.style.color = 'var(--accent2)';
     btnOff.style.borderColor = 'var(--accent2)';
   } else {
-    btnOff.textContent = 'STATUS: OFF ❌';
+    btnOff.textContent = isOverride ? 'Status: Permanent Off ❌' : 'Status: Off ❌';
     btnOff.className = 'btn alt';
     btnOff.style.color = 'var(--danger)';
     btnOff.style.borderColor = 'var(--danger)';
@@ -764,6 +825,8 @@ function saveShift() {
     state.weeklyTemplate = Array.from({length: 7}, () => ({
       work: false, start: "04:30", end: "09:00", rate1: 12, rate2: 10
     }));
+    // Also bake in the default Tue, Thu, Sat, Sun schedule into the template
+    [0, 2, 4, 6].forEach(idx => state.weeklyTemplate[idx].work = true);
   }
   
   const dayObj = state.weeklyTemplate[currentEditDayIndex];
@@ -772,6 +835,7 @@ function saveShift() {
   dayObj.rate1 = parseFloat(document.getElementById('shiftRate1').value) || 12;
   dayObj.rate2 = parseFloat(document.getElementById('shiftRate2').value) || 10;
   
+  // Save as override for this specific date
   state.schedule[currentEditDate] = {
     work: dayObj.work,
     start: dayObj.start,
@@ -782,6 +846,7 @@ function saveShift() {
   
   save();
   renderWorkSchedule();
+  updateShiftTimer(); // Update colors instantly if today was edited
   closeModal('shiftModal');
 }
 
@@ -790,6 +855,7 @@ function toggleDayOff() {
     state.weeklyTemplate = Array.from({length: 7}, () => ({
       work: false, start: "04:30", end: "09:00", rate1: 12, rate2: 10
     }));
+    [0, 2, 4, 6].forEach(idx => state.weeklyTemplate[idx].work = true);
   }
   
   const dayObj = state.weeklyTemplate[currentEditDayIndex];
@@ -805,15 +871,15 @@ function toggleDayOff() {
   
   save();
   renderWorkSchedule();
+  updateShiftTimer();
   
-  // Update the button style and text instantly without closing
   const btnOff = document.getElementById('btnDayOff');
   if (dayObj.work) {
-    btnOff.textContent = 'STATUS: WORK ✅';
+    btnOff.textContent = 'Status: Permanent Work ✅';
     btnOff.style.color = 'var(--accent2)';
     btnOff.style.borderColor = 'var(--accent2)';
   } else {
-    btnOff.textContent = 'STATUS: OFF ❌';
+    btnOff.textContent = 'Status: Permanent Off ❌';
     btnOff.style.color = 'var(--danger)';
     btnOff.style.borderColor = 'var(--danger)';
   }
