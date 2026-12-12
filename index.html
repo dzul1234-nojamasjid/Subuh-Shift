@@ -342,7 +342,7 @@ body.print-checklist-mode #printTimesheet { display: none !important; }
   <!-- FOOTER -->
   <div class="footer">
     <div class="crafted">✨ Crafted by dzul art ✨</div>
-    <div class="no-print">Masjid Al-Khair · v3.7 · 2km walk daily 💪</div>
+    <div class="no-print">Masjid Al-Khair · v3.7.1 · 2km walk daily 💪</div>
   </div>
 
 </div>
@@ -357,6 +357,11 @@ body.print-checklist-mode #printTimesheet { display: none !important; }
     <div id="shiftsContainer"></div>
     
     <button class="btn alt" onclick="addShiftRow()" id="btnAddShift" style="width:100%; margin-bottom:12px; font-size:.85rem;">+ Add 2nd Shift</button>
+
+    <label style="font-size:.8rem">Rate before 7:00 AM ($)</label>
+    <input type="number" id="shiftRate1" step="0.50">
+    <label style="font-size:.8rem">Rate after 7:00 AM ($)</label>
+    <input type="number" id="shiftRate2" step="0.50">
 
     <div id="shiftEarnings" style="margin-top:10px;font-weight:800;color:var(--accent2);font-size:1.1rem;text-align:center;"></div>
     
@@ -598,7 +603,7 @@ let state = {
 let currentWeekOffset = 0; 
 
 /* =========================================================
-   PERSISTENCE
+   PERSISTENCE & MIGRATION (FIXED)
    ========================================================= */
 function save(){ try { localStorage.setItem(STORAGE, JSON.stringify(state)); } catch(e){} }
 function load(){
@@ -615,18 +620,20 @@ function load(){
       if(s.weeklyTemplate) state.weeklyTemplate = s.weeklyTemplate;
       if(s.budget) state.budget = s.budget;
       
-      // Data Migration: convert old flat start/end to new shifts array
-      for (let date in state.schedule) {
-        const obj = state.schedule[date];
-        if (obj.start && !obj.shifts) {
-          obj.shifts = [{ start: obj.start, end: obj.end }];
-          delete obj.start;
-          delete obj.end;
+      // Data Migration safely executed
+      if (state.schedule) {
+        for (let date in state.schedule) {
+          const obj = state.schedule[date];
+          if (obj && obj.start && !obj.shifts) {
+            obj.shifts = [{ start: obj.start, end: obj.end }];
+            delete obj.start;
+            delete obj.end;
+          }
         }
       }
       if (state.weeklyTemplate) {
         state.weeklyTemplate.forEach(obj => {
-          if (obj.start && !obj.shifts) {
+          if (obj && obj.start && !obj.shifts) {
             obj.shifts = [{ start: obj.start, end: obj.end }];
             delete obj.start;
             delete obj.end;
@@ -642,6 +649,7 @@ function load(){
    ========================================================= */
 function renderChecklist(){
   const c = document.getElementById('checklistContainer');
+  if (!c) return;
   c.innerHTML = '';
   state.sections.forEach(sec=>{
     const div = document.createElement('div');
@@ -718,8 +726,10 @@ function updateDateline(){
     cdText = ` <span class="countdown">(${diffH}:${diffM}:${diffS}:${diffMsOnly})</span>`;
   }
 
-  document.getElementById('dateline').innerHTML =
-    `${DAYS[now.getDay()]}, ${dd} ${mmm} ${yyyy}, ${hh}:${m} ${ap} · <strong>Next: ${next.name} ${next.timeStr}</strong>${cdText}`;
+  const el = document.getElementById('dateline');
+  if (el) {
+    el.innerHTML = `${DAYS[now.getDay()]}, ${dd} ${mmm} ${yyyy}, ${hh}:${m} ${ap} · <strong>Next: ${next.name} ${next.timeStr}</strong>${cdText}`;
+  }
 }
 
 function getNextPrayer(now){
@@ -744,6 +754,7 @@ function getNextPrayer(now){
 
 function renderPrayerGrid(){
   const g = document.getElementById('prayerGrid');
+  if (!g) return;
   const now = new Date();
   const nowMin = now.getHours()*60 + now.getMinutes();
   const order = ['Subuh','Syuruk','Dzohor','Asar','Maghrib','Isyak'];
@@ -769,6 +780,7 @@ function updateShiftTimer() {
   const now = new Date();
   const todayObj = getDayObj(now);
   const card = document.getElementById('shiftTimerCard');
+  if (!card) return;
   
   if (todayObj.work) {
     card.className = 'progress-card no-print work-day';
@@ -789,8 +801,10 @@ function updateShiftTimer() {
     pct = 0;
   }
   
-  document.getElementById('progressFill').style.width = pct + '%';
-  document.getElementById('progressText').textContent = pct + '%';
+  const fill = document.getElementById('progressFill');
+  const txt = document.getElementById('progressText');
+  if (fill) fill.style.width = pct + '%';
+  if (txt) txt.textContent = pct + '%';
 }
 
 /* =========================================================
@@ -817,9 +831,11 @@ function getDayObj(date) {
   if (state.weeklyTemplate) {
     const dayIndex = date.getDay(); 
     const template = state.weeklyTemplate[dayIndex];
-    return {
-      work: template.work, shifts: template.shifts, rate1: template.rate1, rate2: template.rate2
-    };
+    if (template && template.shifts) {
+      return {
+        work: template.work, shifts: template.shifts, rate1: template.rate1, rate2: template.rate2
+      };
+    }
   }
   
   const defaultWorkDays = [0, 2, 4, 6]; 
@@ -831,15 +847,19 @@ function getDayObj(date) {
 function calcPay(dayObj) {
   if (!dayObj.work) return 0;
   let pay = 0;
-  const split = 7 * 60; // 7:00 AM in minutes
+  const split = 7 * 60; 
   
-  dayObj.shifts.forEach(shift => {
+  // Safety check for shifts array
+  const shiftsToUse = dayObj.shifts && Array.isArray(dayObj.shifts) ? dayObj.shifts : [{start: '04:30', end: '09:00'}];
+
+  shiftsToUse.forEach(shift => {
+    if (!shift.start || !shift.end) return;
     let [sh, sm] = shift.start.split(':').map(Number);
     let [eh, em] = shift.end.split(':').map(Number);
     
     let startMin = sh * 60 + sm;
     let endMin = eh * 60 + em;
-    if (endMin < startMin) endMin += 24 * 60; // Overnight handling
+    if (endMin < startMin) endMin += 24 * 60; 
     
     if (endMin <= split) {
       pay += ((endMin - startMin) / 60) * dayObj.rate1;
@@ -857,8 +877,9 @@ function calcPay(dayObj) {
 
 function renderWorkSchedule(){
   const container = document.getElementById('workSchedule');
+  if (!container) return;
+
   const today = new Date();
-  
   const currentDayOfWeek = today.getDay(); 
   const distanceToMonday = (currentDayOfWeek === 0 ? 6 : currentDayOfWeek - 1);
   
@@ -872,7 +893,8 @@ function renderWorkSchedule(){
   if (currentWeekOffset !== 0) {
     titleStr = `${mondayOfThisWeek.getDate()} ${MONTHS[mondayOfThisWeek.getMonth()]} - ${sundayOfThisWeek.getDate()} ${MONTHS[sundayOfThisWeek.getMonth()]}`;
   }
-  document.getElementById('weekTitle').textContent = titleStr;
+  const titleEl = document.getElementById('weekTitle');
+  if (titleEl) titleEl.textContent = titleStr;
 
   let html = '';
   const displayOrder = [1, 2, 3, 4, 5, 6, 0]; 
@@ -889,9 +911,9 @@ function renderWorkSchedule(){
     
     let timeStr = 'OFF DAY';
     if (dayObj.work) {
-      if (dayObj.shifts.length > 1) {
+      if (dayObj.shifts && dayObj.shifts.length > 1) {
         timeStr = 'Split Shift';
-      } else if (dayObj.shifts.length === 1) {
+      } else if (dayObj.shifts && dayObj.shifts.length === 1) {
         timeStr = `${dayObj.shifts[0].start}-${dayObj.shifts[0].end}`;
       }
     }
@@ -956,6 +978,7 @@ function updateModalButtons(isWork, isPerm, hasOverride) {
 
 function renderShiftInputs(shifts) {
   const container = document.getElementById('shiftsContainer');
+  if (!container) return;
   container.innerHTML = '';
   
   shifts.forEach((shift, index) => {
@@ -977,13 +1000,12 @@ function renderShiftInputs(shifts) {
     container.appendChild(div);
   });
   
-  // Reattach event listeners for earnings calculation
   container.querySelectorAll('input[type="time"]').forEach(inp => {
     inp.addEventListener('input', updateShiftEarnings);
   });
   
-  // Show/hide the Add button
-  document.getElementById('btnAddShift').style.display = shifts.length >= 3 ? 'none' : 'block';
+  const btnAdd = document.getElementById('btnAddShift');
+  if (btnAdd) btnAdd.style.display = shifts.length >= 3 ? 'none' : 'block';
 }
 
 function addShiftRow() {
@@ -1027,11 +1049,10 @@ function openShiftModal(isoStr) {
   
   document.getElementById('shiftModalTitle').innerHTML = `✏️ Shift: ${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} <button onclick="closeModal('shiftModal')">×</button>`;
   
-  document.getElementById('shiftRate1').value = dayObj.rate1;
-  document.getElementById('shiftRate2').value = dayObj.rate2;
+  document.getElementById('shiftRate1').value = dayObj.rate1 || 12;
+  document.getElementById('shiftRate2').value = dayObj.rate2 || 10;
   
-  // Render shifts
-  const shiftsToRender = dayObj.shifts.length ? dayObj.shifts : [{ start: "04:30", end: "09:00" }];
+  const shiftsToRender = (dayObj.shifts && dayObj.shifts.length) ? dayObj.shifts : [{ start: "04:30", end: "09:00" }];
   renderShiftInputs(shiftsToRender);
   
   tempShiftStatus = {
@@ -1061,10 +1082,10 @@ function clearOverride() {
   const d = new Date(currentEditDate);
   const dayObj = getDayObj(d);
   
-  document.getElementById('shiftRate1').value = dayObj.rate1;
-  document.getElementById('shiftRate2').value = dayObj.rate2;
+  document.getElementById('shiftRate1').value = dayObj.rate1 || 12;
+  document.getElementById('shiftRate2').value = dayObj.rate2 || 10;
   
-  renderShiftInputs(dayObj.shifts);
+  renderShiftInputs(dayObj.shifts || [{start: "04:30", end: "09:00"}]);
   
   tempShiftStatus = {
     work: dayObj.work,
@@ -1095,11 +1116,15 @@ function updateShiftEarnings() {
   };
   
   const pay = calcPay(dayObj);
-  document.getElementById('shiftEarnings').textContent = `Estimated Pay: $${pay}`;
-  document.getElementById('shiftEarnings').style.opacity = dayObj.work ? '1' : '0.4';
+  const earnEl = document.getElementById('shiftEarnings');
+  if (earnEl) {
+    earnEl.textContent = `Estimated Pay: $${pay}`;
+    earnEl.style.opacity = dayObj.work ? '1' : '0.4';
+  }
 }
 ['shiftRate1','shiftRate2'].forEach(id => {
-  document.getElementById(id).addEventListener('input', updateShiftEarnings);
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', updateShiftEarnings);
 });
 
 function saveShift() {
@@ -1147,13 +1172,17 @@ function saveShift() {
 /* =========================================================
    BUDGET TRACKER
    ========================================================= */
-document.getElementById('budgetBtn').addEventListener('click', () => {
-  renderBudgetInputs();
-  openModal('budgetModal');
-});
+const budgetBtn = document.getElementById('budgetBtn');
+if (budgetBtn) {
+  budgetBtn.addEventListener('click', () => {
+    renderBudgetInputs();
+    openModal('budgetModal');
+  });
+}
 
 function renderBudgetInputs() {
   const container = document.getElementById('budgetListContainer');
+  if (!container) return;
   container.innerHTML = '';
   
   state.budget.forEach((item, index) => {
@@ -1191,21 +1220,24 @@ function updateBudgetTotal() {
   document.querySelectorAll('.b-amount').forEach(inp => {
     total += parseFloat(inp.value) || 0;
   });
-  document.getElementById('budgetTotal').textContent = `Total Monthly Expenses: $${total.toFixed(2)}`;
+  const el = document.getElementById('budgetTotal');
+  if (el) el.textContent = `Total Monthly Expenses: $${total.toFixed(2)}`;
 }
 
 function saveBudget() {
   const newBudget = [];
   const container = document.getElementById('budgetListContainer');
-  const divs = container.querySelectorAll('div[style*="background"]');
-  
-  divs.forEach((div, index) => {
-    const name = div.querySelector('.b-name').value;
-    const amount = parseFloat(div.querySelector('.b-amount').value) || 0;
-    const note = div.querySelector('.b-note').value;
-    const oldId = state.budget[index] ? state.budget[index].id : 'b_' + Date.now() + index;
-    newBudget.push({ id: oldId, name, amount, note });
-  });
+  if (container) {
+    const divs = container.querySelectorAll('div[style*="background"]');
+    
+    divs.forEach((div, index) => {
+      const name = div.querySelector('.b-name').value;
+      const amount = parseFloat(div.querySelector('.b-amount').value) || 0;
+      const note = div.querySelector('.b-note').value;
+      const oldId = state.budget[index] ? state.budget[index].id : 'b_' + Date.now() + index;
+      newBudget.push({ id: oldId, name, amount, note });
+    });
+  }
   
   state.budget = newBudget;
   save();
@@ -1250,7 +1282,7 @@ function buildTimesheetHTML() {
       totalPay += pay;
       totalDays++;
       
-      const shiftStr = dayObj.shifts.map(s => `${s.start}-${s.end}`).join('<br>');
+      const shiftStr = (dayObj.shifts || []).map(s => `${s.start}-${s.end}`).join('<br>');
       
       tableHtml += `
         <tr>
@@ -1378,7 +1410,7 @@ function downloadCSV(){
       const pay = parseFloat(calcPay(dayObj));
       totalPay += pay;
       
-      dayObj.shifts.forEach(shift => {
+      (dayObj.shifts || []).forEach(shift => {
         csv += `"${i} ${MONTHS[month]} ${year}","${DAYS[d.getDay()]}","${shift.start}","${shift.end}","${dayObj.rate1}","${dayObj.rate2}","${pay.toFixed(2)}"\n`;
       });
     }
@@ -1395,8 +1427,8 @@ function downloadCSV(){
 /* =========================================================
    MODALS & UI
    ========================================================= */
-function openModal(id){ document.getElementById(id).classList.add('open'); }
-function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function openModal(id){ const el = document.getElementById(id); if(el) el.classList.add('open'); }
+function closeModal(id){ const el = document.getElementById(id); if(el) el.classList.remove('open'); }
 window.closeModal = closeModal;
 window.openShiftModal = openShiftModal;
 window.setShiftStatus = setShiftStatus;
@@ -1441,7 +1473,9 @@ document.getElementById('jumpDecBtn').addEventListener('click', jumpToDec2026);
    NOTES & TASKS
    ========================================================= */
 const notesBox = document.getElementById('notesBox');
-notesBox.addEventListener('input', ()=>{ state.notes = notesBox.value; save(); });
+if (notesBox) {
+  notesBox.addEventListener('input', ()=>{ state.notes = notesBox.value; save(); });
+}
 
 let editingTaskId = null, editingSectionId = null;
 function openTaskModal(taskId, sectionId){
@@ -1526,10 +1560,9 @@ function restoreJSON(){
       if(data.weeklyTemplate) state.weeklyTemplate = data.weeklyTemplate;
       if(data.budget) state.budget = data.budget;
       
-      // Migrate restored data
       for (let date in state.schedule) {
         const obj = state.schedule[date];
-        if (obj.start && !obj.shifts) {
+        if (obj && obj.start && !obj.shifts) {
           obj.shifts = [{ start: obj.start, end: obj.end }];
           delete obj.start;
           delete obj.end;
@@ -1537,7 +1570,7 @@ function restoreJSON(){
       }
       if (state.weeklyTemplate) {
         state.weeklyTemplate.forEach(obj => {
-          if (obj.start && !obj.shifts) {
+          if (obj && obj.start && !obj.shifts) {
             obj.shifts = [{ start: obj.start, end: obj.end }];
             delete obj.start;
             delete obj.end;
@@ -1570,7 +1603,7 @@ function tick(){
 function init(){
   load();
   document.body.dataset.theme = state.theme;
-  notesBox.value = state.notes || '';
+  if (notesBox) notesBox.value = state.notes || '';
   renderChecklist();
   renderPrayerGrid();
   renderWorkSchedule();
