@@ -160,6 +160,38 @@ body{
 .btn:active{transform:scale(.96)}
 .btn.alt{background:var(--card2);color:var(--text);border:1px solid var(--border)}
 .btn.danger{background:var(--danger)}
+
+/* Status Grid Buttons in Modal */
+.status-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.status-btn {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 12px 8px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.status-btn:active { transform: scale(0.96); }
+.status-btn.work { border-color: var(--accent2); color: var(--accent2); }
+.status-btn.work.active { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+.status-btn.off { border-color: var(--danger); color: var(--danger); }
+.status-btn.off.active { background: var(--danger); color: #fff; border-color: var(--danger); }
+.status-btn small { font-size: 0.65rem; font-weight: 400; opacity: 0.8; }
+
 /* ---------- QR ---------- */
 .qr-box{text-align:center;padding:10px;background:#fff;border-radius:14px;display:inline-block;margin:8px auto}
 .qr-box img{display:block;width:200px;height:200px}
@@ -288,7 +320,7 @@ body.print-checklist-mode #printTimesheet { display: none !important; }
   <!-- FOOTER -->
   <div class="footer">
     <div class="crafted">✨ Crafted by dzul art ✨</div>
-    <div class="no-print">Masjid Al-Khair · v3.5 · 2km walk daily 💪</div>
+    <div class="no-print">Masjid Al-Khair · v3.6 · 2km walk daily 💪</div>
   </div>
 
 </div>
@@ -310,9 +342,28 @@ body.print-checklist-mode #printTimesheet { display: none !important; }
     
     <div id="shiftEarnings" style="margin-top:10px;font-weight:800;color:var(--accent2);font-size:1.1rem;text-align:center;"></div>
     
-    <div class="actions" style="justify-content: space-between; margin-top: 20px;">
-      <button class="btn alt" onclick="toggleDayOff()" id="btnDayOff" style="flex: 1; padding: 12px 8px;">Toggle Status</button>
-      <button class="btn" onclick="saveShift()" style="flex: 1;">💾 Save Changes</button>
+    <!-- 4 Status Options Grid -->
+    <div style="margin-top:16px; border-top:1px solid var(--border); padding-top:12px;">
+      <label style="font-size:.8rem;color:var(--muted);margin-bottom:8px;display:block;">Shift Status Override</label>
+      <div class="status-grid">
+        <button class="status-btn work" onclick="setShiftStatus('work', false)" id="btnWorkDay">
+          ✅ Work <small>(This Day)</small>
+        </button>
+        <button class="status-btn off" onclick="setShiftStatus('off', false)" id="btnOffDay">
+          ❌ Off <small>(This Day)</small>
+        </button>
+        <button class="status-btn work" onclick="setShiftStatus('work', true)" id="btnPermWork">
+          🔁 Permanent Work <small>(Every this day)</small>
+        </button>
+        <button class="status-btn off" onclick="setShiftStatus('off', true)" id="btnPermOff">
+          🔁 Permanent Off <small>(Every this day)</small>
+        </button>
+      </div>
+    </div>
+
+    <div class="actions" style="justify-content: space-between; margin-top: 20px; gap: 8px;">
+      <button class="btn alt" onclick="clearOverride()" id="btnClearOverride" style="flex: 1; display:none; font-size:0.75rem; padding: 10px 4px; border-color:var(--warn); color:var(--warn);">↺ Reset to Default</button>
+      <button class="btn" onclick="saveShift()" style="flex: 2;">💾 Save Changes</button>
     </div>
     <div class="actions" style="margin-top: 10px;">
       <button class="btn danger" onclick="closeModal('shiftModal')" style="width: 100%;">Close</button>
@@ -818,22 +869,18 @@ function resetToCurrentWeek() {
 }
 function jumpToDec2026() {
   const today = new Date();
-  // 1 Dec 2026 is the target
   const target = new Date(2026, 11, 1);
   
-  // Find the Monday of the week containing 1 Dec 2026
   const targetDay = target.getDay();
   const distanceToMonday = (targetDay === 0 ? 6 : targetDay - 1);
   const targetMonday = new Date(target);
   targetMonday.setDate(target.getDate() - distanceToMonday);
   
-  // Find the Monday of the current real week
   const currentDay = today.getDay();
   const currDistanceToMonday = (currentDay === 0 ? 6 : currentDay - 1);
   const currentMonday = new Date(today);
   currentMonday.setDate(today.getDate() - currDistanceToMonday);
   
-  // Calculate difference in weeks
   const diffMs = targetMonday - currentMonday;
   const diffWeeks = Math.round(diffMs / (7 * 24 * 60 * 60 * 1000));
   
@@ -849,6 +896,16 @@ window.jumpToDec2026 = jumpToDec2026;
    ========================================================= */
 let currentEditDate = null;
 let currentEditDayIndex = null;
+let tempShiftStatus = null; // Used to track the clicked button before saving
+
+function updateModalButtons(isWork, isPerm, hasOverride) {
+  document.getElementById('btnWorkDay').classList.toggle('active', !isWork ? false : (!isPerm));
+  document.getElementById('btnOffDay').classList.toggle('active', !isWork ? (!isPerm) : false);
+  document.getElementById('btnPermWork').classList.toggle('active', isWork && isPerm);
+  document.getElementById('btnPermOff').classList.toggle('active', !isWork && isPerm);
+  
+  document.getElementById('btnClearOverride').style.display = hasOverride ? 'block' : 'none';
+}
 
 function openShiftModal(isoStr) {
   const d = new Date(isoStr);
@@ -856,6 +913,7 @@ function openShiftModal(isoStr) {
   currentEditDayIndex = d.getDay();
   
   const dayObj = getDayObj(d);
+  const hasOverride = state.schedule[currentEditDate] !== undefined;
   
   document.getElementById('shiftModalTitle').innerHTML = `✏️ Shift: ${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} <button onclick="closeModal('shiftModal')">×</button>`;
   document.getElementById('shiftStart').value = dayObj.start;
@@ -863,28 +921,55 @@ function openShiftModal(isoStr) {
   document.getElementById('shiftRate1').value = dayObj.rate1;
   document.getElementById('shiftRate2').value = dayObj.rate2;
   
-  const btnOff = document.getElementById('btnDayOff');
-  const isOverride = state.schedule[currentEditDate] !== undefined;
+  // If there's no specific override, the current display represents the weekly template
+  tempShiftStatus = {
+    work: dayObj.work,
+    isPerm: !hasOverride
+  };
   
-  if (dayObj.work) {
-    btnOff.textContent = isOverride ? 'Status: Permanent Work ✅' : 'Status: Work ✅';
-    btnOff.className = 'btn alt';
-    btnOff.style.color = 'var(--accent2)';
-    btnOff.style.borderColor = 'var(--accent2)';
-  } else {
-    btnOff.textContent = isOverride ? 'Status: Permanent Off ❌' : 'Status: Off ❌';
-    btnOff.className = 'btn alt';
-    btnOff.style.color = 'var(--danger)';
-    btnOff.style.borderColor = 'var(--danger)';
-  }
-  
+  updateModalButtons(tempShiftStatus.work, tempShiftStatus.isPerm, hasOverride);
   updateShiftEarnings();
   openModal('shiftModal');
 }
 
+function setShiftStatus(status, isPermanent) {
+  tempShiftStatus = {
+    work: (status === 'work'),
+    isPerm: isPermanent
+  };
+  const hasOverride = state.schedule[currentEditDate] !== undefined;
+  updateModalButtons(tempShiftStatus.work, tempShiftStatus.isPerm, hasOverride);
+}
+
+function clearOverride() {
+  if (!confirm('Remove the custom override for this day and revert to the default schedule?')) return;
+  
+  delete state.schedule[currentEditDate];
+  
+  // Reload the original day object
+  const d = new Date(currentEditDate);
+  const dayObj = getDayObj(d);
+  
+  document.getElementById('shiftStart').value = dayObj.start;
+  document.getElementById('shiftEnd').value = dayObj.end;
+  document.getElementById('shiftRate1').value = dayObj.rate1;
+  document.getElementById('shiftRate2').value = dayObj.rate2;
+  
+  tempShiftStatus = {
+    work: dayObj.work,
+    isPerm: true
+  };
+  
+  updateModalButtons(tempShiftStatus.work, tempShiftStatus.isPerm, false);
+  updateShiftEarnings();
+  save();
+  renderWorkSchedule();
+  updateShiftTimer();
+}
+
 function updateShiftEarnings() {
   const dayObj = {
-    work: true,
+    work: tempShiftStatus ? tempShiftStatus.work : true,
     start: document.getElementById('shiftStart').value,
     end: document.getElementById('shiftEnd').value,
     rate1: parseFloat(document.getElementById('shiftRate1').value) || 0,
@@ -892,6 +977,7 @@ function updateShiftEarnings() {
   };
   const pay = calcPay(dayObj);
   document.getElementById('shiftEarnings').textContent = `Estimated Pay: $${pay}`;
+  document.getElementById('shiftEarnings').style.opacity = dayObj.work ? '1' : '0.4';
 }
 ['shiftStart','shiftEnd','shiftRate1','shiftRate2'].forEach(id => {
   document.getElementById(id).addEventListener('input', updateShiftEarnings);
@@ -905,51 +991,37 @@ function saveShift() {
     [0, 2, 4, 6].forEach(idx => state.weeklyTemplate[idx].work = true);
   }
   
-  const dayObj = state.weeklyTemplate[currentEditDayIndex];
-  dayObj.start = document.getElementById('shiftStart').value;
-  dayObj.end = document.getElementById('shiftEnd').value;
-  dayObj.rate1 = parseFloat(document.getElementById('shiftRate1').value) || 12;
-  dayObj.rate2 = parseFloat(document.getElementById('shiftRate2').value) || 10;
-  
-  state.schedule[currentEditDate] = {
-    work: dayObj.work, start: dayObj.start, end: dayObj.end, rate1: dayObj.rate1, rate2: dayObj.rate2
-  };
+  const startVal = document.getElementById('shiftStart').value;
+  const endVal = document.getElementById('shiftEnd').value;
+  const rate1Val = parseFloat(document.getElementById('shiftRate1').value) || 12;
+  const rate2Val = parseFloat(document.getElementById('shiftRate2').value) || 10;
+
+  // If Permanent, update the weekly template
+  if (tempShiftStatus.isPerm) {
+    const dayObj = state.weeklyTemplate[currentEditDayIndex];
+    dayObj.work = tempShiftStatus.work;
+    dayObj.start = startVal;
+    dayObj.end = endVal;
+    dayObj.rate1 = rate1Val;
+    dayObj.rate2 = rate2Val;
+    
+    // Remove the specific override so it inherits the new template
+    delete state.schedule[currentEditDate];
+  } else {
+    // Just a 1-day override
+    state.schedule[currentEditDate] = {
+      work: tempShiftStatus.work,
+      start: startVal,
+      end: endVal,
+      rate1: rate1Val,
+      rate2: rate2Val
+    };
+  }
   
   save();
   renderWorkSchedule();
   updateShiftTimer(); 
   closeModal('shiftModal');
-}
-
-function toggleDayOff() {
-  if (!state.weeklyTemplate) {
-    state.weeklyTemplate = Array.from({length: 7}, () => ({
-      work: false, start: "04:30", end: "09:00", rate1: 12, rate2: 10
-    }));
-    [0, 2, 4, 6].forEach(idx => state.weeklyTemplate[idx].work = true);
-  }
-  
-  const dayObj = state.weeklyTemplate[currentEditDayIndex];
-  dayObj.work = !dayObj.work;
-  
-  state.schedule[currentEditDate] = {
-    work: dayObj.work, start: dayObj.start, end: dayObj.end, rate1: dayObj.rate1, rate2: dayObj.rate2
-  };
-  
-  save();
-  renderWorkSchedule();
-  updateShiftTimer();
-  
-  const btnOff = document.getElementById('btnDayOff');
-  if (dayObj.work) {
-    btnOff.textContent = 'Status: Permanent Work ✅';
-    btnOff.style.color = 'var(--accent2)';
-    btnOff.style.borderColor = 'var(--accent2)';
-  } else {
-    btnOff.textContent = 'Status: Permanent Off ❌';
-    btnOff.style.color = 'var(--danger)';
-    btnOff.style.borderColor = 'var(--danger)';
-  }
 }
 
 /* =========================================================
@@ -1201,8 +1273,9 @@ function openModal(id){ document.getElementById(id).classList.add('open'); }
 function closeModal(id){ document.getElementById(id).classList.remove('open'); }
 window.closeModal = closeModal;
 window.openShiftModal = openShiftModal;
+window.setShiftStatus = setShiftStatus;
+window.clearOverride = clearOverride;
 window.saveShift = saveShift;
-window.toggleDayOff = toggleDayOff;
 window.addBudgetItem = addBudgetItem;
 window.removeBudgetItem = removeBudgetItem;
 window.saveBudget = saveBudget;
