@@ -53,6 +53,7 @@ body{
   padding:6px 16px; border-radius:8px; cursor:pointer; font-weight:800; font-size:1rem;
 }
 .week-nav button:active { transform:scale(0.95); }
+.week-nav button:disabled { opacity: 0.3; cursor: not-allowed; }
 .week-nav .title {
   font-size:.85rem; font-weight:700; color:var(--accent2); cursor:pointer; text-align:center; flex:1;
 }
@@ -301,7 +302,7 @@ body.print-checklist-mode #printTimesheet { display: none !important; }
   <!-- WEEK NAVIGATION & SCHEDULE -->
   <div class="no-print">
     <div class="week-nav">
-      <button onclick="changeWeek(-1)">⬅️</button>
+      <button onclick="changeWeek(-1)" id="btnPrevWeek">⬅️</button>
       <div class="title" onclick="resetToCurrentWeek()" id="weekTitle">This Week</div>
       <button onclick="changeWeek(1)">➡️</button>
     </div>
@@ -342,7 +343,7 @@ body.print-checklist-mode #printTimesheet { display: none !important; }
   <!-- FOOTER -->
   <div class="footer">
     <div class="crafted">✨ Crafted by dzul art ✨</div>
-    <div class="no-print">Masjid Al-Khair · v3.7.1 · 2km walk daily 💪</div>
+    <div class="no-print">Masjid Al-Khair · v3.8 · 2km walk daily 💪</div>
   </div>
 
 </div>
@@ -603,7 +604,7 @@ let state = {
 let currentWeekOffset = 0; 
 
 /* =========================================================
-   PERSISTENCE & MIGRATION (FIXED)
+   PERSISTENCE & MIGRATION
    ========================================================= */
 function save(){ try { localStorage.setItem(STORAGE, JSON.stringify(state)); } catch(e){} }
 function load(){
@@ -620,7 +621,6 @@ function load(){
       if(s.weeklyTemplate) state.weeklyTemplate = s.weeklyTemplate;
       if(s.budget) state.budget = s.budget;
       
-      // Data Migration safely executed
       if (state.schedule) {
         for (let date in state.schedule) {
           const obj = state.schedule[date];
@@ -849,7 +849,6 @@ function calcPay(dayObj) {
   let pay = 0;
   const split = 7 * 60; 
   
-  // Safety check for shifts array
   const shiftsToUse = dayObj.shifts && Array.isArray(dayObj.shifts) ? dayObj.shifts : [{start: '04:30', end: '09:00'}];
 
   shiftsToUse.forEach(shift => {
@@ -896,6 +895,26 @@ function renderWorkSchedule(){
   const titleEl = document.getElementById('weekTitle');
   if (titleEl) titleEl.textContent = titleStr;
 
+  // Disable previous button if we are at the first week of Dec 2026
+  const btnPrev = document.getElementById('btnPrevWeek');
+  if (btnPrev) {
+    const firstDecWeek = new Date(2026, 11, 1);
+    const firstDecDay = firstDecWeek.getDay();
+    const distToMon = (firstDecDay === 0 ? 6 : firstDecDay - 1);
+    const firstDecMonday = new Date(firstDecWeek);
+    firstDecMonday.setDate(firstDecWeek.getDate() - distToMon);
+    firstDecMonday.setHours(0,0,0,0);
+
+    const checkMon = new Date(mondayOfThisWeek);
+    checkMon.setHours(0,0,0,0);
+
+    if (checkMon.getTime() <= firstDecMonday.getTime()) {
+      btnPrev.disabled = true;
+    } else {
+      btnPrev.disabled = false;
+    }
+  }
+
   let html = '';
   const displayOrder = [1, 2, 3, 4, 5, 6, 0]; 
   
@@ -930,9 +949,33 @@ function renderWorkSchedule(){
 }
 
 function changeWeek(dir) {
+  if (dir < 0) {
+    // Check if going back would cross the 1 Dec 2026 threshold
+    const today = new Date();
+    const currentDayOfWeek = today.getDay(); 
+    const distanceToMonday = (currentDayOfWeek === 0 ? 6 : currentDayOfWeek - 1);
+    const mondayOfThisWeek = new Date(today);
+    mondayOfThisWeek.setDate(today.getDate() - distanceToMonday + (currentWeekOffset * 7));
+
+    const firstDecWeek = new Date(2026, 11, 1);
+    const firstDecDay = firstDecWeek.getDay();
+    const distToMon = (firstDecDay === 0 ? 6 : firstDecDay - 1);
+    const firstDecMonday = new Date(firstDecWeek);
+    firstDecMonday.setDate(firstDecWeek.getDate() - distToMon);
+    firstDecMonday.setHours(0,0,0,0);
+
+    const checkMon = new Date(mondayOfThisWeek);
+    checkMon.setHours(0,0,0,0);
+
+    if (checkMon.getTime() <= firstDecMonday.getTime()) {
+      return; // Stop, don't go back further
+    }
+  }
+
   currentWeekOffset += dir;
   renderWorkSchedule();
 }
+
 function resetToCurrentWeek() {
   currentWeekOffset = 0;
   renderWorkSchedule();
@@ -1245,10 +1288,11 @@ function saveBudget() {
 }
 
 /* =========================================================
-   PRINT LOGIC (A, B, C)
+   PRINT LOGIC (A, B, C) - FIXED DATE RANGE
    ========================================================= */
 function buildTimesheetHTML() {
-  const startDate = new Date(2026, 11, 7); 
+  // Changed start date from 7 Dec to 1 Dec
+  const startDate = new Date(2026, 11, 1); 
   const year = startDate.getFullYear();
   const month = startDate.getMonth();
   const daysInMonth = new Date(year, month + 1, 0).getDate(); 
@@ -1359,7 +1403,7 @@ function printA() {
 }
 
 function printB() {
-  const startDate = new Date(2026, 11, 7);
+  const startDate = new Date(2026, 11, 1);
   document.getElementById('printMonth').textContent = `${MONTHS[startDate.getMonth()]} ${startDate.getFullYear()}`;
   document.getElementById('printDate').textContent = `${new Date().getDate()} ${MONTHS[new Date().getMonth()]} ${new Date().getFullYear()}`;
   
@@ -1374,7 +1418,7 @@ function printB() {
 }
 
 function printC() {
-  const startDate = new Date(2026, 11, 7);
+  const startDate = new Date(2026, 11, 1);
   document.getElementById('printMonth').textContent = `${MONTHS[startDate.getMonth()]} ${startDate.getFullYear()}`;
   document.getElementById('printDate').textContent = `${new Date().getDate()} ${MONTHS[new Date().getMonth()]} ${new Date().getFullYear()}`;
   
@@ -1389,10 +1433,10 @@ function printC() {
 }
 
 /* =========================================================
-   CSV EXPORT (EXCEL)
+   CSV EXPORT (EXCEL) - FIXED DATE RANGE
    ========================================================= */
 function downloadCSV(){
-  const startDate = new Date(2026, 11, 7); 
+  const startDate = new Date(2026, 11, 1); 
   const year = startDate.getFullYear();
   const month = startDate.getMonth();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
