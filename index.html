@@ -271,7 +271,7 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
     <h3>❓ How to use <button onclick="closeModal('helpModal')">×</button></h3>
     <ul>
       <li><strong>Shift Timer:</strong> Shows how much of the 4:30 AM – 9:00 AM shift is left.</li>
-      <li><strong>Timesheet & Pay:</strong> Tap any day to edit shift times and rates.</li>
+      <li><strong>Timesheet & Pay:</strong> Tap any day to edit shift times and rates. Changing a day sets it as your default for future weeks.</li>
       <li><strong>Print A (Checklist):</strong> Prints only your daily morning duties.</li>
       <li><strong>Print B (Timesheet):</strong> Prints your monthly salary claim with totals.</li>
       <li><strong>CSV:</strong> Use 💾 to export an Excel file of your monthly timesheet.</li>
@@ -403,7 +403,8 @@ let state = {
   notes: '',
   theme: 'green',
   prayers: {...DEFAULT_PRAYERS},
-  schedule: {} 
+  schedule: {},
+  weeklyTemplate: null // Will store default times/rates for the week
 };
 
 /* =========================================================
@@ -421,6 +422,7 @@ function load(){
       if(s.theme) state.theme = s.theme;
       if(s.prayers) state.prayers = s.prayers;
       if(s.schedule) state.schedule = s.schedule;
+      if(s.weeklyTemplate) state.weeklyTemplate = s.weeklyTemplate;
     }
   }catch(e){}
 }
@@ -573,23 +575,37 @@ function updateShiftTimer() {
 }
 
 /* =========================================================
-   WORK SCHEDULE & PAY
+   WORK SCHEDULE & PAY (UPDATED FOR PERMANENT SCHEDULE)
    ========================================================= */
-const WORK_DAYS = [0, 2, 4, 6]; 
-
 function getDayObj(date) {
   const dateStr = date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
-  if (!state.schedule[dateStr]) {
-    const isWork = WORK_DAYS.includes(date.getDay());
-    state.schedule[dateStr] = {
-      work: isWork,
-      start: "04:30",
-      end: "09:00",
-      rate1: 12,
-      rate2: 10
+  
+  // If this specific date has been edited, use it
+  if (state.schedule[dateStr]) {
+    return state.schedule[dateStr];
+  }
+  
+  // If we have a weekly template, apply it to this day
+  if (state.weeklyTemplate) {
+    const dayIndex = date.getDay(); // 0-6
+    const template = state.weeklyTemplate[dayIndex];
+    return {
+      work: template.work,
+      start: template.start,
+      end: template.end,
+      rate1: template.rate1,
+      rate2: template.rate2
     };
   }
-  return state.schedule[dateStr];
+  
+  // Default fallback (if no template exists yet)
+  return {
+    work: false,
+    start: "04:30",
+    end: "09:00",
+    rate1: 12,
+    rate2: 10
+  };
 }
 
 function calcPay(dayObj) {
@@ -647,10 +663,13 @@ function renderWorkSchedule(){
    EDIT SHIFT MODAL
    ========================================================= */
 let currentEditDate = null;
+let currentEditDayIndex = null;
 
 function openShiftModal(isoStr) {
   const d = new Date(isoStr);
   currentEditDate = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  currentEditDayIndex = d.getDay();
+  
   const dayObj = getDayObj(d);
   
   document.getElementById('shiftModalTitle').innerHTML = `✏️ Shift: ${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} <button onclick="closeModal('shiftModal')">×</button>`;
@@ -660,7 +679,7 @@ function openShiftModal(isoStr) {
   document.getElementById('shiftRate2').value = dayObj.rate2;
   
   const btnOff = document.getElementById('btnDayOff');
-  btnOff.textContent = dayObj.work ? 'Mark as OFF' : 'Mark as WORK';
+  btnOff.textContent = dayObj.work ? 'Mark as OFF (Permanent)' : 'Mark as WORK (Permanent)';
   btnOff.className = dayObj.work ? 'btn danger' : 'btn';
   
   updateShiftEarnings();
@@ -683,11 +702,28 @@ function updateShiftEarnings() {
 });
 
 function saveShift() {
-  const dayObj = getDayObj(new Date(currentEditDate));
+  // If this is the first time, initialize the weekly template
+  if (!state.weeklyTemplate) {
+    state.weeklyTemplate = Array.from({length: 7}, () => ({
+      work: false, start: "04:30", end: "09:00", rate1: 12, rate2: 10
+    }));
+  }
+  
+  // Save the changes directly into the weekly template for this day
+  const dayObj = state.weeklyTemplate[currentEditDayIndex];
   dayObj.start = document.getElementById('shiftStart').value;
   dayObj.end = document.getElementById('shiftEnd').value;
   dayObj.rate1 = parseFloat(document.getElementById('shiftRate1').value) || 12;
   dayObj.rate2 = parseFloat(document.getElementById('shiftRate2').value) || 10;
+  
+  // Save as a specific override for today just in case
+  state.schedule[currentEditDate] = {
+    work: dayObj.work,
+    start: dayObj.start,
+    end: dayObj.end,
+    rate1: dayObj.rate1,
+    rate2: dayObj.rate2
+  };
   
   save();
   renderWorkSchedule();
@@ -695,8 +731,24 @@ function saveShift() {
 }
 
 function toggleDayOff() {
-  const dayObj = getDayObj(new Date(currentEditDate));
+  if (!state.weeklyTemplate) {
+    state.weeklyTemplate = Array.from({length: 7}, () => ({
+      work: false, start: "04:30", end: "09:00", rate1: 12, rate2: 10
+    }));
+  }
+  
+  const dayObj = state.weeklyTemplate[currentEditDayIndex];
   dayObj.work = !dayObj.work;
+  
+  // Update specific date override
+  state.schedule[currentEditDate] = {
+    work: dayObj.work,
+    start: dayObj.start,
+    end: dayObj.end,
+    rate1: dayObj.rate1,
+    rate2: dayObj.rate2
+  };
+  
   save();
   renderWorkSchedule();
   closeModal('shiftModal');
@@ -732,7 +784,9 @@ function buildTimesheetHTML() {
   for (let i = 1; i <= daysInMonth; i++) {
     const d = new Date(year, month, i);
     const dateStr = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-    const dayObj = state.schedule[dateStr];
+    
+    // Get dayObj via the getDayObj helper so it respects weekly templates!
+    const dayObj = getDayObj(d);
     
     if (dayObj && dayObj.work) {
       const pay = parseFloat(calcPay(dayObj));
@@ -768,7 +822,6 @@ function buildTimesheetHTML() {
 }
 
 function printA() {
-  // Ensure timesheet is hidden and checklist is shown for print
   document.body.classList.remove('print-timesheet-mode');
   window.print();
 }
@@ -779,11 +832,9 @@ function printB() {
   document.getElementById('printDate').textContent = `${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
   document.getElementById('printTimesheet').innerHTML = buildTimesheetHTML();
   
-  // Add class to hide checklist during print
   document.body.classList.add('print-timesheet-mode');
   window.print();
   
-  // Remove class after print dialog closes (via afterprint event)
   setTimeout(() => document.body.classList.remove('print-timesheet-mode'), 1000);
 }
 
@@ -801,8 +852,7 @@ function downloadCSV(){
   
   for (let i = 1; i <= daysInMonth; i++) {
     const d = new Date(year, month, i);
-    const dateStr = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-    const dayObj = state.schedule[dateStr];
+    const dayObj = getDayObj(d); // Respects template
     
     if (dayObj && dayObj.work) {
       const pay = parseFloat(calcPay(dayObj));
@@ -942,6 +992,7 @@ function restoreJSON(){
       if(data.notes) state.notes = data.notes;
       if(data.prayers) state.prayers = data.prayers;
       if(data.schedule) state.schedule = data.schedule;
+      if(data.weeklyTemplate) state.weeklyTemplate = data.weeklyTemplate;
       save(); renderChecklist(); renderPrayerGrid(); renderWorkSchedule();
       notesBox.value = state.notes;
       closeModal('backupModal');
