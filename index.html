@@ -72,7 +72,7 @@ body{
 .prayer-grid .p .n{font-size:.68rem;color:var(--muted);margin-bottom:2px;font-weight:600}
 .prayer-grid .p.next .n{color:#e6f0ea}
 .prayer-grid .p .t{font-size:.85rem;font-weight:700}
-/* ---------- Progress ---------- */
+/* ---------- Shift Progress ---------- */
 .progress-card{
   background:var(--card);border:1px solid var(--border);border-radius:18px;
   padding:12px 16px;margin-bottom:14px;display:flex;align-items:center;gap:12px;
@@ -138,7 +138,7 @@ body{
 .qr-box{text-align:center;padding:10px;background:#fff;border-radius:14px;display:inline-block;margin:8px auto}
 .qr-box img{display:block;width:200px;height:200px}
 
-/* ---------- Print Styles (PDF / Timesheet) ---------- */
+/* ---------- Print Styles ---------- */
 @media print{
   body{background:#fff;color:#000;padding:0;font-size:11px}
   .no-print, .tools, .work-row, .prayer-strip, .progress-card, .item-actions, .notes-card, .btn, .dateline .countdown{display:none!important}
@@ -164,7 +164,11 @@ body{
   .footer .crafted { color:#000; font-weight:normal; font-size:9px;}
   @page{margin:12mm}
 }
+/* Hide print sections by default on screen */
 .print-header, .print-timesheet { display:none; }
+/* Modifier for Print B */
+body.print-timesheet-mode #checklistContainer { display: none !important; }
+body.print-timesheet-mode .print-timesheet { display: block !important; }
 </style>
 </head>
 <body data-theme="green">
@@ -172,9 +176,9 @@ body{
 
   <!-- PRINT ONLY HEADER -->
   <div class="print-header">
-    <h1>Subuh Duty Timesheet – Masjid Al-Khair</h1>
+    <h1>Subuh Duty – Masjid Al-Khair</h1>
     <div class="details">
-      <span><strong>Name:</strong> Dzul</span> <!-- CHANGE YOUR NAME HERE -->
+      <span><strong>Name:</strong> Dzul</span>
       <span><strong>Month:</strong> <span id="printMonth"></span></span>
       <span><strong>Date Printed:</strong> <span id="printDate"></span></span>
     </div>
@@ -193,7 +197,8 @@ body{
       <button class="iconbtn" id="themeBtn" title="Toggle theme">🎨</button>
       <button class="iconbtn" id="shareBtn" title="Share / QR" style="font-weight:900;font-size:1rem;letter-spacing:-.5px">QR</button>
       <button class="iconbtn" id="backupBtn" title="Backup / Restore">💾</button>
-      <button class="iconbtn" id="printBtn" title="Print / PDF">🖨️</button>
+      <button class="iconbtn" id="printABtn" title="Print Checklist" style="font-weight:800;color:var(--warn)">🖨️ A</button>
+      <button class="iconbtn" id="printBBtn" title="Print Timesheet" style="font-weight:800;color:var(--warn)">🖨️ B</button>
     </div>
   </div>
 
@@ -209,9 +214,9 @@ body{
     <div class="prayer-grid" id="prayerGrid"></div>
   </div>
 
-  <!-- PROGRESS -->
+  <!-- SHIFT PROGRESS -->
   <div class="progress-card no-print">
-    <div class="progress-label">Progress</div>
+    <div class="progress-label">Shift Timer</div>
     <div class="progress-bar-bg"><div class="progress-fill" id="progressFill"></div></div>
     <div class="progress-text" id="progressText">0%</div>
   </div>
@@ -233,7 +238,7 @@ body{
   <!-- FOOTER -->
   <div class="footer">
     <div class="crafted">✨ Crafted by dzul art ✨</div>
-    <div class="no-print">Masjid Al-Khair · v2.0 · 2km walk daily 💪</div>
+    <div class="no-print">Masjid Al-Khair · v2.1 · 2km walk daily 💪</div>
   </div>
 
 </div>
@@ -265,10 +270,11 @@ body{
   <div class="modal-card">
     <h3>❓ How to use <button onclick="closeModal('helpModal')">×</button></h3>
     <ul>
-      <li><strong>Timesheet & Pay:</strong> Tap on any day in the top 7-day row to edit your shift times and hourly rates. It calculates your earnings automatically.</li>
-      <li><strong>Printing Claims:</strong> Click the 🖨️ icon to generate a clean, 1-page PDF/Print with your name and full timesheet attached for the month.</li>
-      <li><strong>Excel (CSV):</strong> Click 💾 → Export CSV to download a spreadsheet for your records.</li>
-      <li><strong>Tasks:</strong> Tick the boxes as you go. Add or delete tasks using the ✏️ and 🗑️ icons.</li>
+      <li><strong>Shift Timer:</strong> Shows how much of the 4:30 AM – 9:00 AM shift is left.</li>
+      <li><strong>Timesheet & Pay:</strong> Tap any day to edit shift times and rates.</li>
+      <li><strong>Print A (Checklist):</strong> Prints only your daily morning duties.</li>
+      <li><strong>Print B (Timesheet):</strong> Prints your monthly salary claim with totals.</li>
+      <li><strong>CSV:</strong> Use 💾 to export an Excel file of your monthly timesheet.</li>
     </ul>
   </div>
 </div>
@@ -331,7 +337,7 @@ body{
 /* =========================================================
    STATE & DEFAULTS
    ========================================================= */
-const STORAGE = 'subuh_duty_v3';
+const STORAGE = 'subuh_duty_v4';
 const PRAYER_KEYS = ['Subuh','Syuruk','Dzohor','Asar','Maghrib','Isyak'];
 const DEFAULT_PRAYERS = {Subuh:'05:40',Syuruk:'07:00',Dzohor:'13:10',Asar:'16:30',Maghrib:'19:05',Isyak:'20:15'};
 
@@ -397,7 +403,7 @@ let state = {
   notes: '',
   theme: 'green',
   prayers: {...DEFAULT_PRAYERS},
-  schedule: {} // format: "YYYY-MM-DD": { work: true, start: "04:30", end: "09:00", rate1: 12, rate2: 10 }
+  schedule: {} 
 };
 
 /* =========================================================
@@ -420,14 +426,13 @@ function load(){
 }
 
 /* =========================================================
-   RENDER CHECKLIST (Default Collapsed)
+   RENDER CHECKLIST
    ========================================================= */
 function renderChecklist(){
   const c = document.getElementById('checklistContainer');
   c.innerHTML = '';
   state.sections.forEach(sec=>{
     const div = document.createElement('div');
-    // Default to collapsed for cleaner UI
     div.className = 'section collapsed'; 
     div.dataset.section = sec.id;
     div.innerHTML = `
@@ -460,26 +465,16 @@ function renderChecklist(){
       state.checks[cb.dataset.id] = cb.checked;
       const item = cb.closest('.check-item');
       if(item) item.classList.toggle('done', cb.checked);
-      updateProgress(); save();
+      save();
     });
   });
   c.querySelectorAll('[data-edit]').forEach(b=> b.addEventListener('click', e=>{e.stopPropagation(); openTaskModal(b.dataset.edit);}));
   c.querySelectorAll('[data-del]').forEach(b=> b.addEventListener('click', e=>{e.stopPropagation(); deleteItem(b.dataset.del);}));
   c.querySelectorAll('[data-addsec]').forEach(b=> b.addEventListener('click', e=>{e.stopPropagation(); openTaskModal(null, b.dataset.addsec);}));
-  
-  updateProgress();
-}
-
-function updateProgress(){
-  const all = state.sections.flatMap(s=>s.items.map(i=>i.id));
-  const done = all.filter(id=> state.checks[id]).length;
-  const pct = all.length? Math.round(done/all.length*100):0;
-  document.getElementById('progressFill').style.width = pct+'%';
-  document.getElementById('progressText').textContent = pct+'%';
 }
 
 /* =========================================================
-   DATE / TIME / PRAYER / SCHEDULE
+   DATE / TIME / PRAYER / SCHEDULE / SHIFT TIMER
    ========================================================= */
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -507,7 +502,7 @@ function updateDateline(){
     const diffH = String(Math.floor(diffMs / 3600000)).padStart(2,'0');
     const diffM = String(Math.floor((diffMs % 3600000) / 60000)).padStart(2,'0');
     const diffS = String(Math.floor((diffMs % 60000) / 1000)).padStart(2,'0');
-    const diffMsOnly = String(diffMs % 1000).padStart(3,'0').substring(0,2); // 2 digits for ms
+    const diffMsOnly = String(diffMs % 1000).padStart(3,'0').substring(0,2);
     cdText = ` <span class="countdown">(${diffH}:${diffM}:${diffS}:${diffMsOnly})</span>`;
   }
 
@@ -558,15 +553,33 @@ function renderPrayerGrid(){
   }).join('');
 }
 
+function updateShiftTimer() {
+  const now = new Date();
+  const currentMin = now.getHours() * 60 + now.getMinutes();
+  const startMin = 4 * 60 + 30; // 4:30 AM
+  const endMin = 9 * 60; // 9:00 AM
+  
+  let pct = 0;
+  if (currentMin < startMin) {
+    pct = 0; // Shift hasn't started
+  } else if (currentMin >= endMin) {
+    pct = 100; // Shift over
+  } else {
+    pct = Math.round(((currentMin - startMin) / (endMin - startMin)) * 100);
+  }
+  
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = pct + '%';
+}
+
 /* =========================================================
    WORK SCHEDULE & PAY
    ========================================================= */
-const WORK_DAYS = [0, 2, 4, 6]; // Sun, Tue, Thu, Sat
+const WORK_DAYS = [0, 2, 4, 6]; 
 
 function getDayObj(date) {
   const dateStr = date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
   if (!state.schedule[dateStr]) {
-    // Default schedule
     const isWork = WORK_DAYS.includes(date.getDay());
     state.schedule[dateStr] = {
       work: isWork,
@@ -586,19 +599,16 @@ function calcPay(dayObj) {
   
   let startMin = sh * 60 + sm;
   let endMin = eh * 60 + em;
-  if (endMin < startMin) endMin += 24 * 60; // overnight shift
+  if (endMin < startMin) endMin += 24 * 60; 
 
-  const split = 7 * 60; // 7:00 AM in minutes
+  const split = 7 * 60; 
   let pay = 0;
   
   if (endMin <= split) {
-    // Entirely before 7am
     pay = ((endMin - startMin) / 60) * dayObj.rate1;
   } else if (startMin >= split) {
-    // Entirely after 7am
     pay = ((endMin - startMin) / 60) * dayObj.rate2;
   } else {
-    // Crosses 7am
     const hrs1 = (split - startMin) / 60;
     const hrs2 = (endMin - split) / 60;
     pay = (hrs1 * dayObj.rate1) + (hrs2 * dayObj.rate2);
@@ -668,7 +678,6 @@ function updateShiftEarnings() {
   const pay = calcPay(dayObj);
   document.getElementById('shiftEarnings').textContent = `Estimated Pay: $${pay}`;
 }
-// Attach listeners for real-time calc
 ['shiftStart','shiftEnd','shiftRate1','shiftRate2'].forEach(id => {
   document.getElementById(id).addEventListener('input', updateShiftEarnings);
 });
@@ -694,16 +703,16 @@ function toggleDayOff() {
 }
 
 /* =========================================================
-   PRINT & EXPORT LOGIC
+   PRINT LOGIC (A & B)
    ========================================================= */
-function preparePrint() {
+function buildTimesheetHTML() {
   const now = new Date();
-  document.getElementById('printMonth').textContent = `${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
-  document.getElementById('printDate').textContent = `${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const daysInMonth = now.getDate();
   
-  // Build the Timesheet Table for the CURRENT month
   let tableHtml = `
-    <h3>Monthly Timesheet Summary (${MONTHS[now.getMonth()]} ${now.getFullYear()})</h3>
+    <h3>Monthly Timesheet Summary (${MONTHS[month]} ${year})</h3>
     <table>
       <thead>
         <tr>
@@ -719,11 +728,6 @@ function preparePrint() {
   
   let totalPay = 0;
   let totalDays = 0;
-  
-  // Get all dates in this month up to today
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const daysInMonth = now.getDate();
   
   for (let i = 1; i <= daysInMonth; i++) {
     const d = new Date(year, month, i);
@@ -760,9 +764,27 @@ function preparePrint() {
       </tfoot>
     </table>
   `;
-  
-  document.getElementById('printTimesheet').innerHTML = tableHtml;
+  return tableHtml;
+}
+
+function printA() {
+  // Ensure timesheet is hidden and checklist is shown for print
+  document.body.classList.remove('print-timesheet-mode');
   window.print();
+}
+
+function printB() {
+  const now = new Date();
+  document.getElementById('printMonth').textContent = `${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+  document.getElementById('printDate').textContent = `${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+  document.getElementById('printTimesheet').innerHTML = buildTimesheetHTML();
+  
+  // Add class to hide checklist during print
+  document.body.classList.add('print-timesheet-mode');
+  window.print();
+  
+  // Remove class after print dialog closes (via afterprint event)
+  setTimeout(() => document.body.classList.remove('print-timesheet-mode'), 1000);
 }
 
 /* =========================================================
@@ -819,7 +841,8 @@ document.getElementById('shareBtn').addEventListener('click', ()=>{
   openModal('shareModal'); 
 });
 document.getElementById('backupBtn').addEventListener('click', ()=> openModal('backupModal'));
-document.getElementById('printBtn').addEventListener('click', preparePrint);
+document.getElementById('printABtn').addEventListener('click', printA);
+document.getElementById('printBBtn').addEventListener('click', printB);
 
 document.getElementById('expandBtn').addEventListener('click', ()=>{
   document.querySelectorAll('.section').forEach(s=>s.classList.remove('collapsed'));
@@ -939,6 +962,7 @@ function resetAll(){
 function tick(){
   updateDateline();
   renderPrayerGrid();
+  updateShiftTimer();
 }
 function init(){
   load();
@@ -951,7 +975,7 @@ function init(){
 }
 init();
 
-// Update countdown every 50ms for the milliseconds effect
+// Fast tick for millisecond countdown
 setInterval(() => {
   const now = new Date();
   const next = getNextPrayer(now);
@@ -966,8 +990,8 @@ setInterval(() => {
   }
 }, 50);
 
-// Sync date/highlight every 30s
-setInterval(() => { renderPrayerGrid(); renderWorkSchedule(); }, 30000);
+// Sync shift timer and prayer highlight every 30s
+setInterval(() => { renderPrayerGrid(); renderWorkSchedule(); updateShiftTimer(); }, 30000);
 
 /* =========================================================
    SERVICE WORKER
