@@ -287,7 +287,7 @@ body.print-checklist-mode #printTimesheet { display: none !important; }
   <!-- FOOTER -->
   <div class="footer">
     <div class="crafted">✨ Crafted by dzul art ✨</div>
-    <div class="no-print">Masjid Al-Khair · v3.3 · 2km walk daily 💪</div>
+    <div class="no-print">Masjid Al-Khair · v3.4 · 2km walk daily 💪</div>
   </div>
 
 </div>
@@ -346,7 +346,7 @@ body.print-checklist-mode #printTimesheet { display: none !important; }
     <ul>
       <li><strong>Week Navigation:</strong> Use ⬅️ and ➡️ to view past or future weeks. Click "This Week" to snap back.</li>
       <li><strong>Shift Timer:</strong> Shows shift progress. <span style="color:var(--accent2)">Green</span> means work day. <span style="color:var(--warn)">Orange</span> means OFF day.</li>
-      <li><strong>Budget Tracker:</strong> Tap the 💰 icon to log your bills.</li>
+      <li><strong>Budget Tracker:</strong> Tap the 💰 icon to log your bills. Add custom items if you need more.</li>
       <li><strong>Print A:</strong> Checklist. <strong>Print B:</strong> Timesheet (for Mosque). <strong>Print C:</strong> Personal Expenses.</li>
     </ul>
   </div>
@@ -470,7 +470,6 @@ const DEFAULT_SECTIONS = [
   ]}
 ];
 
-// Pre-loaded your budget items
 const DEFAULT_BUDGET = [
   { id: 'b1', name: 'Town Council / Rent', amount: 71.10, note: 'Monthly' },
   { id: 'b2', name: 'GOMO (SingTel 4G)', amount: 10.99, note: 'Monthly' },
@@ -495,7 +494,7 @@ let state = {
   prayers: {...DEFAULT_PRAYERS},
   schedule: {},
   weeklyTemplate: null,
-  budget: JSON.parse(JSON.stringify(DEFAULT_BUDGET)) // Now an array of objects
+  budget: JSON.parse(JSON.stringify(DEFAULT_BUDGET))
 };
 
 let currentWeekOffset = 0; 
