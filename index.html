@@ -721,7 +721,7 @@ function init(){
 }
 init();
 
-/* =========================================================
+   =========================================================
    SERVICE WORKER (only works when served via http/https,
    NOT file://). Save this as sw.js next to index.html:
    ---------------------------------------------------------
@@ -730,7 +730,7 @@ init();
    self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))});
    ---------------------------------------------------------
    Then uncomment the block below:
-   ========================================================= */
+   ========================================================= 
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
