@@ -10,15 +10,14 @@
 :root{
   --bg:#0b1a13; --card:#102a1f; --card2:#143326; --border:#1e4a36;
   --text:#e6f0ea; --muted:#8fae9c; --accent:#1e7b5c; --accent2:#2ea77a;
-  --danger:#c0392b; --warn:#e6a23c; --shadow:rgba(0,0,0,.35);
+  --danger:#ef4444; --warn:#fbbf24; --shadow:rgba(0,0,0,.35);
 }
 [data-theme="blue"]{
   --bg:#0a1524; --card:#0f2238; --card2:#132b45; --border:#1d3f60;
   --text:#e6eef7; --muted:#8ea9c7; --accent:#1f6feb; --accent2:#3b8bff;
-  --danger:#c0392b; --warn:#e6a23c; --shadow:rgba(0,0,0,.4);
+  --danger:#ef4444; --warn:#fbbf24; --shadow:rgba(0,0,0,.4);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%}
 body{
   font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   background:var(--bg); color:var(--text); line-height:1.5;
@@ -26,34 +25,39 @@ body{
   -webkit-tap-highlight-color:transparent;
   transition:background .3s,color .3s;
 }
-.wrap{max-width:760px;margin:0 auto}
+.wrap{max-width:850px;margin:0 auto}
 /* ---------- Header ---------- */
 .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .title h1{font-size:1.4rem;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
 .title h1 .badge{background:var(--accent);color:#fff;font-size:.7rem;padding:3px 9px;border-radius:30px;font-weight:600}
 .dateline{margin-top:4px;font-size:.85rem;color:var(--muted)}
 .dateline strong{color:var(--accent2)}
-.dateline .countdown{color:var(--warn);font-weight:700;margin-left:6px}
+.dateline .countdown{color:var(--warn);font-weight:700;margin-left:6px;font-variant-numeric: tabular-nums;}
 .tools{display:flex;gap:6px;flex-wrap:wrap}
 .iconbtn{
   background:var(--card);border:1px solid var(--border);color:var(--text);
-  width:40px;height:40px;border-radius:12px;cursor:pointer;font-size:1.1rem;
+  height:40px;border-radius:12px;cursor:pointer;font-size:1.1rem;
   display:inline-flex;align-items:center;justify-content:center;transition:.15s;
+  padding: 0 12px;
 }
 .iconbtn:active{transform:scale(.94)}
 .iconbtn:hover{background:var(--card2)}
 /* ---------- Work Schedule ---------- */
 .work-row {
-  display:flex; gap:4px; margin-bottom:14px; overflow-x:auto; padding-bottom:4px;
+  display:flex; gap:6px; margin-bottom:14px; overflow-x:auto; padding-bottom:4px;
 }
 .work-day {
-  flex:1; min-width:60px; text-align:center; background:var(--card);
+  flex:1; min-width:90px; text-align:center; background:var(--card);
   border:1px solid var(--border); border-radius:12px; padding:8px 4px;
+  cursor:pointer; transition: 0.2s;
 }
+.work-day:active { transform: scale(0.96); }
 .work-day.today { border-color:var(--accent2); box-shadow:0 0 0 1px var(--accent2); }
-.work-day .dname { font-size:.65rem; color:var(--muted); text-transform:uppercase; font-weight:700;}
-.work-day .dnum { font-size:1.1rem; font-weight:800; margin:2px 0;}
-.work-day .status { font-size:.9rem; }
+.work-day .dname { font-size:.7rem; color:var(--muted); font-weight:700;}
+.work-day .dtime { font-size:.65rem; color:var(--muted); margin-top:2px;}
+.work-day .status { font-size:.75rem; font-weight:900; margin-top:4px;}
+.work-day .status.on { color: var(--accent2); }
+.work-day .status.off { color: var(--danger); }
 /* ---------- Prayer strip ---------- */
 .prayer-strip{
   background:linear-gradient(135deg,var(--card),var(--card2));
@@ -117,7 +121,7 @@ body{
 .modal-card p{font-size:.9rem;margin-bottom:10px;color:var(--muted)}
 .modal-card ul{padding-left:18px;font-size:.88rem;color:var(--text);margin-bottom:10px}
 .modal-card li{margin-bottom:6px}
-.modal-card input[type="text"],.modal-card input[type="time"],.modal-card input[type="file"]{
+.modal-card input[type="text"],.modal-card input[type="time"],.modal-card input[type="file"],.modal-card input[type="number"]{
   width:100%;background:var(--card2);border:1px solid var(--border);color:var(--text);
   padding:10px 12px;border-radius:12px;font-family:inherit;font-size:.9rem;margin-bottom:10px;
 }
@@ -133,46 +137,51 @@ body{
 /* ---------- QR ---------- */
 .qr-box{text-align:center;padding:10px;background:#fff;border-radius:14px;display:inline-block;margin:8px auto}
 .qr-box img{display:block;width:200px;height:200px}
-/* ---------- Print ---------- */
+
+/* ---------- Print Styles (PDF / Timesheet) ---------- */
 @media print{
-  body{background:#fff;color:#000;padding:0;font-size:10px}
-  .topbar .tools,.iconbtn,.progress-card .progress-label,.footer .no-print,
-  .notes-card,.item-actions,.modal,.prayer-strip .head,.work-row,.dateline .countdown{display:none!important}
-  .wrap{max-width:100%}
-  .section{break-inside:avoid;border:1px solid #ccc;box-shadow:none;margin-bottom:6px;background:#fff;color:#000}
-  .section-header{background:#eee;color:#000;padding:6px 10px}
-  .section-body{padding:4px 10px 8px}
-  .check-item{padding:3px 0;border-bottom:1px dotted #ccc}
-  .check-item .item-text{font-size:9px}
+  body{background:#fff;color:#000;padding:0;font-size:11px}
+  .no-print, .tools, .work-row, .prayer-strip, .progress-card, .item-actions, .notes-card, .btn, .dateline .countdown{display:none!important}
+  .wrap{max-width:100%; margin:0;}
+  .print-header { display:block!important; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom:10px; }
+  .print-header h1 { font-size: 20px; margin-bottom: 4px;}
+  .print-header .details { display:flex; justify-content:space-between; font-size:12px;}
+  
+  .section{break-inside:avoid;border:none;box-shadow:none;margin-bottom:10px;background:#fff;color:#000}
+  .section-header{background:#f0f0f0;color:#000;padding:6px 10px;border-bottom:1px solid #ccc}
+  .section-body{padding:4px 10px 8px; display:block!important;}
+  .section.collapsed .section-body{display:block!important;}
+  
+  .check-item{padding:3px 0;border-bottom:1px dotted #eee}
+  .check-item .item-text{font-size:10px}
   .check-item input[type="checkbox"]{width:12px;height:12px}
-  .section-body{display:block!important}
-  .section.collapsed .section-body{display:block!important}
-  .schedule-grid{font-size:8px;border:1px solid #ccc}
-  .prayer-grid .p{background:#f4f4f4;color:#000;border:1px solid #ddd;opacity:1!important}
-  .prayer-grid .p.next{background:#1e7b5c;color:#fff}
-  .progress-card{background:#fff;border:1px solid #ccc}
-  .progress-bar-bg{background:#eee}
-  .progress-fill{background:#1e7b5c}
-  .progress-text{color:#000}
-  .footer{font-size:8px;margin-top:4px}
-  @page{margin:8mm}
+  
+  .print-timesheet { display:block!important; margin-top:20px; border-top:2px solid #000; padding-top:10px;}
+  .print-timesheet table { width:100%; border-collapse:collapse; font-size:11px;}
+  .print-timesheet th, .print-timesheet td { border:1px solid #999; padding:6px; text-align:left;}
+  .print-timesheet th { background:#eee;}
+  
+  .footer .crafted { color:#000; font-weight:normal; font-size:9px;}
+  @page{margin:12mm}
 }
-/* ---------- Small screens ---------- */
-@media(max-width:480px){
-  .title h1{font-size:1.15rem}
-  .prayer-grid{grid-template-columns:repeat(3,1fr)}
-  .iconbtn{width:36px;height:36px;font-size:1rem}
-  .work-day{min-width:40px; padding:6px 2px;}
-  .work-day .dname{font-size:.55rem}
-  .work-day .dnum{font-size:.9rem}
-}
+.print-header, .print-timesheet { display:none; }
 </style>
 </head>
 <body data-theme="green">
 <div class="wrap">
 
-  <!-- ===== TOP BAR ===== -->
-  <div class="topbar">
+  <!-- PRINT ONLY HEADER -->
+  <div class="print-header">
+    <h1>Subuh Duty Timesheet – Masjid Al-Khair</h1>
+    <div class="details">
+      <span><strong>Name:</strong> Dzul</span> <!-- CHANGE YOUR NAME HERE -->
+      <span><strong>Month:</strong> <span id="printMonth"></span></span>
+      <span><strong>Date Printed:</strong> <span id="printDate"></span></span>
+    </div>
+  </div>
+
+  <!-- TOP BAR -->
+  <div class="topbar no-print">
     <div class="title">
       <h1>🌙 Subuh Duty <span class="badge">Al-Khair</span></h1>
       <div class="dateline" id="dateline">Loading date…</div>
@@ -182,67 +191,84 @@ body{
       <button class="iconbtn" id="collapseBtn" title="Collapse All">⬆️</button>
       <button class="iconbtn" id="helpBtn" title="Help">❓</button>
       <button class="iconbtn" id="themeBtn" title="Toggle theme">🎨</button>
-      <button class="iconbtn" id="shareBtn" title="Share / QR">📱</button>
+      <button class="iconbtn" id="shareBtn" title="Share / QR" style="font-weight:900;font-size:1rem;letter-spacing:-.5px">QR</button>
       <button class="iconbtn" id="backupBtn" title="Backup / Restore">💾</button>
       <button class="iconbtn" id="printBtn" title="Print / PDF">🖨️</button>
     </div>
   </div>
 
-  <!-- ===== 7-DAY WORK SCHEDULE ===== -->
-  <div class="work-row" id="workSchedule"></div>
+  <!-- 7-DAY WORK SCHEDULE -->
+  <div class="work-row no-print" id="workSchedule"></div>
 
-  <!-- ===== PRAYER STRIP ===== -->
-  <div class="prayer-strip">
+  <!-- PRAYER STRIP -->
+  <div class="prayer-strip no-print">
     <div class="head">
       <span>🕌 Today's Prayer Times</span>
-      <button class="iconbtn" style="width:26px;height:26px;font-size:.75rem" id="editPrayerBtn" title="Edit times">✏️</button>
+      <button class="iconbtn" style="height:26px;font-size:.75rem" id="editPrayerBtn" title="Edit times">✏️</button>
     </div>
     <div class="prayer-grid" id="prayerGrid"></div>
   </div>
 
-  <!-- ===== PROGRESS ===== -->
-  <div class="progress-card">
+  <!-- PROGRESS -->
+  <div class="progress-card no-print">
     <div class="progress-label">Progress</div>
     <div class="progress-bar-bg"><div class="progress-fill" id="progressFill"></div></div>
     <div class="progress-text" id="progressText">0%</div>
   </div>
 
-  <!-- ===== CHECKLIST ===== -->
+  <!-- CHECKLIST -->
   <div id="checklistContainer"></div>
 
-  <!-- ===== NOTES ===== -->
-  <div class="notes-card">
+  <!-- PRINT ONLY TIMESHEET -->
+  <div class="print-timesheet" id="printTimesheet">
+    <!-- Injected via JS -->
+  </div>
+
+  <!-- NOTES -->
+  <div class="notes-card no-print">
     <h3>📝 Notes / Remarks</h3>
     <textarea id="notesBox" placeholder="Write anything: defects, handover notes, incidents… (auto-saved)"></textarea>
   </div>
 
-  <!-- ===== FOOTER ===== -->
+  <!-- FOOTER -->
   <div class="footer">
     <div class="crafted">✨ Crafted by dzul art ✨</div>
-    <div class="no-print">Subuh Duty · Masjid Al-Khair · v1.1</div>
+    <div class="no-print">Masjid Al-Khair · v2.0 · 2km walk daily 💪</div>
   </div>
 
+</div>
+
+<!-- ===== MODAL: EDIT SHIFT ===== -->
+<div class="modal" id="shiftModal">
+  <div class="modal-card">
+    <h3 id="shiftModalTitle">✏️ Edit Shift <button onclick="closeModal('shiftModal')">×</button></h3>
+    <p style="font-size:.8rem;margin-bottom:12px">Update your daily times and rates. This automatically calculates your pay.</p>
+    <label style="font-size:.8rem">Start Time</label>
+    <input type="time" id="shiftStart">
+    <label style="font-size:.8rem">End Time</label>
+    <input type="time" id="shiftEnd">
+    <label style="font-size:.8rem">Rate before 7:00 AM ($)</label>
+    <input type="number" id="shiftRate1" step="0.50">
+    <label style="font-size:.8rem">Rate after 7:00 AM ($)</label>
+    <input type="number" id="shiftRate2" step="0.50">
+    <div id="shiftEarnings" style="margin-top:10px;font-weight:800;color:var(--accent2);font-size:1.1rem;text-align:center;"></div>
+    <div class="actions">
+      <button class="btn" onclick="saveShift()">💾 Save</button>
+      <button class="btn danger" onclick="toggleDayOff()" id="btnDayOff">Mark as OFF</button>
+      <button class="btn alt" onclick="closeModal('shiftModal')">Cancel</button>
+    </div>
+  </div>
 </div>
 
 <!-- ===== MODAL: HELP ===== -->
 <div class="modal" id="helpModal">
   <div class="modal-card">
-    <h3>❓ How to use this app <button onclick="closeModal('helpModal')">×</button></h3>
-    <p><strong>Basic use:</strong></p>
+    <h3>❓ How to use <button onclick="closeModal('helpModal')">×</button></h3>
     <ul>
-      <li>Tick the <strong>checkbox</strong> beside each task when done. Progress bar updates automatically.</li>
-      <li>Tap a <strong>section header</strong> to collapse / expand it, or use the ⬇️/⬆️ top buttons for all.</li>
-      <li>Use <strong>✏️ / 🗑️</strong> on any task to edit or delete it.</li>
-      <li>Add a new task at the bottom of any section using the <strong>+ Add task</strong> button.</li>
-      <li>All changes & ticks are <strong>auto-saved</strong> to this device (localStorage).</li>
-    </ul>
-    <p><strong>Toolbar buttons:</strong></p>
-    <ul>
-      <li>🎨 Toggle <strong>dark green / dark blue</strong> theme.</li>
-      <li>📱 <strong>Share / QR</strong> — generate QR code for sharing the app link.</li>
-      <li>💾 <strong>Backup</strong> — download JSON or CSV, or restore from a JSON file.</li>
-      <li>🖨️ <strong>Print</strong> — fits to 1 page (A4) for a physical copy.</li>
-      <li>🕌 <strong>Edit prayer times</strong> — tap ✏️ next to prayer strip.</li>
+      <li><strong>Timesheet & Pay:</strong> Tap on any day in the top 7-day row to edit your shift times and hourly rates. It calculates your earnings automatically.</li>
+      <li><strong>Printing Claims:</strong> Click the 🖨️ icon to generate a clean, 1-page PDF/Print with your name and full timesheet attached for the month.</li>
+      <li><strong>Excel (CSV):</strong> Click 💾 → Export CSV to download a spreadsheet for your records.</li>
+      <li><strong>Tasks:</strong> Tick the boxes as you go. Add or delete tasks using the ✏️ and 🗑️ icons.</li>
     </ul>
   </div>
 </div>
@@ -250,8 +276,7 @@ body{
 <!-- ===== MODAL: SHARE / QR ===== -->
 <div class="modal" id="shareModal">
   <div class="modal-card">
-    <h3>📱 Share this app <button onclick="closeModal('shareModal')">×</button></h3>
-    <p style="text-align:center;font-size:.85rem">Scan to open on another phone:</p>
+    <h3>📱 Share <button onclick="closeModal('shareModal')">×</button></h3>
     <div style="text-align:center"><div class="qr-box" id="qrBox"></div></div>
     <p style="text-align:center;font-size:.8rem;margin-top:8px;word-break:break-all" id="shareUrlText"></p>
     <div class="actions" style="justify-content:center">
@@ -261,48 +286,43 @@ body{
   </div>
 </div>
 
-<!-- ===== MODAL: BACKUP / RESTORE ===== -->
+<!-- ===== MODAL: BACKUP ===== -->
 <div class="modal" id="backupModal">
   <div class="modal-card">
-    <h3>💾 Backup / Restore <button onclick="closeModal('backupModal')">×</button></h3>
-    <p><strong>Download your data:</strong></p>
+    <h3>💾 Backup / Export <button onclick="closeModal('backupModal')">×</button></h3>
     <div class="actions">
-      <button class="btn" onclick="downloadJSON()">⬇ JSON</button>
-      <button class="btn alt" onclick="downloadCSV()">⬇ CSV</button>
+      <button class="btn" onclick="downloadJSON()">⬇ JSON (Backup)</button>
+      <button class="btn alt" onclick="downloadCSV()">⬇ CSV (Excel)</button>
     </div>
-    <p style="margin-top:16px"><strong>Restore from JSON backup:</strong></p>
+    <p style="margin-top:16px"><strong>Restore from JSON:</strong></p>
     <input type="file" id="restoreFile" accept=".json">
     <div class="actions">
       <button class="btn" onclick="restoreJSON()">⬆ Restore</button>
     </div>
-    <p style="margin-top:16px"><strong>Danger zone:</strong></p>
-    <div class="actions">
-      <button class="btn danger" onclick="resetAll()">🔄 Reset everything</button>
+    <div class="actions" style="margin-top:16px">
+      <button class="btn danger" onclick="resetAll()">🔄 Reset ALL Data</button>
     </div>
   </div>
 </div>
 
-<!-- ===== MODAL: EDIT PRAYER TIMES ===== -->
+<!-- ===== MODAL: PRAYER TIMES ===== -->
 <div class="modal" id="prayerModal">
   <div class="modal-card">
-    <h3>🕌 Edit prayer times <button onclick="closeModal('prayerModal')">×</button></h3>
-    <p style="font-size:.8rem;margin-bottom:12px">Times are saved for today. Update daily or use your masjid's official times.</p>
+    <h3>🕌 Prayer Times <button onclick="closeModal('prayerModal')">×</button></h3>
     <div id="prayerEditFields"></div>
     <div class="actions">
       <button class="btn" onclick="savePrayerTimes()">💾 Save</button>
-      <button class="btn alt" onclick="closeModal('prayerModal')">Cancel</button>
     </div>
   </div>
 </div>
 
-<!-- ===== MODAL: ADD / EDIT TASK ===== -->
+<!-- ===== MODAL: ADD/EDIT TASK ===== -->
 <div class="modal" id="taskModal">
   <div class="modal-card">
     <h3 id="taskModalTitle">✏️ Edit task <button onclick="closeModal('taskModal')">×</button></h3>
     <input type="text" id="taskInput" placeholder="Task description…" maxlength="300">
     <div class="actions">
       <button class="btn" id="taskSaveBtn">💾 Save</button>
-      <button class="btn alt" onclick="closeModal('taskModal')">Cancel</button>
     </div>
   </div>
 </div>
@@ -311,12 +331,9 @@ body{
 /* =========================================================
    STATE & DEFAULTS
    ========================================================= */
-const STORAGE = 'subuh_duty_v2';
+const STORAGE = 'subuh_duty_v3';
 const PRAYER_KEYS = ['Subuh','Syuruk','Dzohor','Asar','Maghrib','Isyak'];
 const DEFAULT_PRAYERS = {Subuh:'05:40',Syuruk:'07:00',Dzohor:'13:10',Asar:'16:30',Maghrib:'19:05',Isyak:'20:15'};
-
-// Work days: 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
-const WORK_DAYS = [0, 2, 4, 6]; 
 
 const DEFAULT_SECTIONS = [
   {id:'A', title:'A. Mosque Opening & Prep', time:'4:30 AM', items:[
@@ -379,16 +396,14 @@ let state = {
   checks: {},
   notes: '',
   theme: 'green',
-  prayers: {...DEFAULT_PRAYERS}
+  prayers: {...DEFAULT_PRAYERS},
+  schedule: {} // format: "YYYY-MM-DD": { work: true, start: "04:30", end: "09:00", rate1: 12, rate2: 10 }
 };
 
 /* =========================================================
    PERSISTENCE
    ========================================================= */
-function save(){
-  try { localStorage.setItem(STORAGE, JSON.stringify(state)); }
-  catch(e){ console.warn('save failed', e); }
-}
+function save(){ try { localStorage.setItem(STORAGE, JSON.stringify(state)); } catch(e){} }
 function load(){
   try{
     const raw = localStorage.getItem(STORAGE);
@@ -399,19 +414,21 @@ function load(){
       if(typeof s.notes === 'string') state.notes = s.notes;
       if(s.theme) state.theme = s.theme;
       if(s.prayers) state.prayers = s.prayers;
+      if(s.schedule) state.schedule = s.schedule;
     }
-  }catch(e){ console.warn('load failed', e); }
+  }catch(e){}
 }
 
 /* =========================================================
-   RENDER CHECKLIST
+   RENDER CHECKLIST (Default Collapsed)
    ========================================================= */
 function renderChecklist(){
   const c = document.getElementById('checklistContainer');
   c.innerHTML = '';
   state.sections.forEach(sec=>{
     const div = document.createElement('div');
-    div.className = 'section';
+    // Default to collapsed for cleaner UI
+    div.className = 'section collapsed'; 
     div.dataset.section = sec.id;
     div.innerHTML = `
       <div class="section-header">
@@ -467,6 +484,11 @@ function updateProgress(){
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
+function getTodayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
 function updateDateline(){
   const now = new Date();
   const dd = String(now.getDate()).padStart(2,'0');
@@ -482,13 +504,15 @@ function updateDateline(){
   
   if (next) {
     const diffMs = next.date - now;
-    const diffH = Math.floor(diffMs / 3600000);
-    const diffM = Math.floor((diffMs % 3600000) / 60000);
-    cdText = ` <span class="countdown">(in ${diffH}h ${diffM}m)</span>`;
+    const diffH = String(Math.floor(diffMs / 3600000)).padStart(2,'0');
+    const diffM = String(Math.floor((diffMs % 3600000) / 60000)).padStart(2,'0');
+    const diffS = String(Math.floor((diffMs % 60000) / 1000)).padStart(2,'0');
+    const diffMsOnly = String(diffMs % 1000).padStart(3,'0').substring(0,2); // 2 digits for ms
+    cdText = ` <span class="countdown">(${diffH}:${diffM}:${diffS}:${diffMsOnly})</span>`;
   }
 
   document.getElementById('dateline').innerHTML =
-    `${dd} ${mmm} ${yyyy}, ${hh}:${m} ${ap} · <strong>Next: ${next.name} ${next.timeStr}</strong>${cdText}`;
+    `${DAYS[now.getDay()]}, ${dd} ${mmm} ${yyyy}, ${hh}:${m} ${ap} · <strong>Next: ${next.name} ${next.timeStr}</strong>${cdText}`;
 }
 
 function getNextPrayer(now){
@@ -504,12 +528,11 @@ function getNextPrayer(now){
       return {name: order[i], timeStr: state.prayers[order[i]], date: target};
     }
   }
-  // If past Isyak, next is Subuh tomorrow
   const [h,m] = state.prayers.Subuh.split(':').map(Number);
   const target = new Date(now);
   target.setDate(target.getDate() + 1);
   target.setHours(h, m, 0, 0);
-  return {name: 'Subuh (tomorrow)', timeStr: state.prayers.Subuh, date: target};
+  return {name: 'Subuh (tmrw)', timeStr: state.prayers.Subuh, date: target};
 }
 
 function renderPrayerGrid(){
@@ -517,7 +540,6 @@ function renderPrayerGrid(){
   const now = new Date();
   const nowMin = now.getHours()*60 + now.getMinutes();
   const order = ['Subuh','Syuruk','Dzohor','Asar','Maghrib','Isyak'];
-  
   const next = getNextPrayer(now);
 
   g.innerHTML = order.map(k=>{
@@ -536,6 +558,54 @@ function renderPrayerGrid(){
   }).join('');
 }
 
+/* =========================================================
+   WORK SCHEDULE & PAY
+   ========================================================= */
+const WORK_DAYS = [0, 2, 4, 6]; // Sun, Tue, Thu, Sat
+
+function getDayObj(date) {
+  const dateStr = date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
+  if (!state.schedule[dateStr]) {
+    // Default schedule
+    const isWork = WORK_DAYS.includes(date.getDay());
+    state.schedule[dateStr] = {
+      work: isWork,
+      start: "04:30",
+      end: "09:00",
+      rate1: 12,
+      rate2: 10
+    };
+  }
+  return state.schedule[dateStr];
+}
+
+function calcPay(dayObj) {
+  if (!dayObj.work) return 0;
+  let [sh, sm] = dayObj.start.split(':').map(Number);
+  let [eh, em] = dayObj.end.split(':').map(Number);
+  
+  let startMin = sh * 60 + sm;
+  let endMin = eh * 60 + em;
+  if (endMin < startMin) endMin += 24 * 60; // overnight shift
+
+  const split = 7 * 60; // 7:00 AM in minutes
+  let pay = 0;
+  
+  if (endMin <= split) {
+    // Entirely before 7am
+    pay = ((endMin - startMin) / 60) * dayObj.rate1;
+  } else if (startMin >= split) {
+    // Entirely after 7am
+    pay = ((endMin - startMin) / 60) * dayObj.rate2;
+  } else {
+    // Crosses 7am
+    const hrs1 = (split - startMin) / 60;
+    const hrs2 = (endMin - split) / 60;
+    pay = (hrs1 * dayObj.rate1) + (hrs2 * dayObj.rate2);
+  }
+  return pay.toFixed(2);
+}
+
 function renderWorkSchedule(){
   const container = document.getElementById('workSchedule');
   const today = new Date();
@@ -543,19 +613,20 @@ function renderWorkSchedule(){
   
   let html = '';
   for(let i=0; i<7; i++){
-    // calculate the date for this day of the current week (Sun to Sat)
     const d = new Date(today);
     d.setDate(today.getDate() - currentDay + i);
-    
     const isToday = (i === currentDay);
-    const isWork = WORK_DAYS.includes(i);
-    const dateNum = d.getDate();
+    
+    const dayObj = getDayObj(d);
+    const dayName = DAYS[d.getDay()];
+    const dateStr = `${d.getDate()}/${d.getMonth()+1}`;
+    const timeStr = dayObj.work ? `${dayObj.start} - ${dayObj.end}` : 'OFF DAY';
     
     html += `
-      <div class="work-day ${isToday ? 'today' : ''}">
-        <div class="dname">${DAYS[i]}</div>
-        <div class="dnum">${dateNum}</div>
-        <div class="status">${isWork ? '✅' : '❌'}</div>
+      <div class="work-day ${isToday ? 'today' : ''}" onclick="openShiftModal('${d.toISOString()}')">
+        <div class="dname">${dayName}, ${dateStr}</div>
+        <div class="dtime">${timeStr}</div>
+        <div class="status ${dayObj.work ? 'on' : 'off'}">${dayObj.work ? '✅' : 'OFF'}</div>
       </div>
     `;
   }
@@ -563,149 +634,211 @@ function renderWorkSchedule(){
 }
 
 /* =========================================================
-   UI ACTIONS
+   EDIT SHIFT MODAL
    ========================================================= */
-document.getElementById('themeBtn').addEventListener('click', ()=>{
-  state.theme = state.theme==='green'?'blue':'green';
-  applyTheme(); save();
+let currentEditDate = null;
+
+function openShiftModal(isoStr) {
+  const d = new Date(isoStr);
+  currentEditDate = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  const dayObj = getDayObj(d);
+  
+  document.getElementById('shiftModalTitle').innerHTML = `✏️ Shift: ${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} <button onclick="closeModal('shiftModal')">×</button>`;
+  document.getElementById('shiftStart').value = dayObj.start;
+  document.getElementById('shiftEnd').value = dayObj.end;
+  document.getElementById('shiftRate1').value = dayObj.rate1;
+  document.getElementById('shiftRate2').value = dayObj.rate2;
+  
+  const btnOff = document.getElementById('btnDayOff');
+  btnOff.textContent = dayObj.work ? 'Mark as OFF' : 'Mark as WORK';
+  btnOff.className = dayObj.work ? 'btn danger' : 'btn';
+  
+  updateShiftEarnings();
+  openModal('shiftModal');
+}
+
+function updateShiftEarnings() {
+  const dayObj = {
+    work: true,
+    start: document.getElementById('shiftStart').value,
+    end: document.getElementById('shiftEnd').value,
+    rate1: parseFloat(document.getElementById('shiftRate1').value) || 0,
+    rate2: parseFloat(document.getElementById('shiftRate2').value) || 0
+  };
+  const pay = calcPay(dayObj);
+  document.getElementById('shiftEarnings').textContent = `Estimated Pay: $${pay}`;
+}
+// Attach listeners for real-time calc
+['shiftStart','shiftEnd','shiftRate1','shiftRate2'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateShiftEarnings);
 });
 
-document.getElementById('expandBtn').addEventListener('click', ()=>{
-  document.querySelectorAll('.section').forEach(s=>s.classList.remove('collapsed'));
-});
+function saveShift() {
+  const dayObj = getDayObj(new Date(currentEditDate));
+  dayObj.start = document.getElementById('shiftStart').value;
+  dayObj.end = document.getElementById('shiftEnd').value;
+  dayObj.rate1 = parseFloat(document.getElementById('shiftRate1').value) || 12;
+  dayObj.rate2 = parseFloat(document.getElementById('shiftRate2').value) || 10;
+  
+  save();
+  renderWorkSchedule();
+  closeModal('shiftModal');
+}
 
-document.getElementById('collapseBtn').addEventListener('click', ()=>{
-  document.querySelectorAll('.section').forEach(s=>s.classList.add('collapsed'));
-});
-
-function applyTheme(){
-  document.body.dataset.theme = state.theme;
-  document.querySelector('meta[name="theme-color"]').setAttribute('content',
-    state.theme==='blue' ? '#0a1524' : '#0b1a13');
+function toggleDayOff() {
+  const dayObj = getDayObj(new Date(currentEditDate));
+  dayObj.work = !dayObj.work;
+  save();
+  renderWorkSchedule();
+  closeModal('shiftModal');
 }
 
 /* =========================================================
-   NOTES
+   PRINT & EXPORT LOGIC
    ========================================================= */
-const notesBox = document.getElementById('notesBox');
-notesBox.addEventListener('input', ()=>{ state.notes = notesBox.value; save(); });
+function preparePrint() {
+  const now = new Date();
+  document.getElementById('printMonth').textContent = `${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+  document.getElementById('printDate').textContent = `${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+  
+  // Build the Timesheet Table for the CURRENT month
+  let tableHtml = `
+    <h3>Monthly Timesheet Summary (${MONTHS[now.getMonth()]} ${now.getFullYear()})</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Day</th>
+          <th>Shift</th>
+          <th>Rate (Pre/Post 7am)</th>
+          <th>Total Pay</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+  
+  let totalPay = 0;
+  let totalDays = 0;
+  
+  // Get all dates in this month up to today
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const daysInMonth = now.getDate();
+  
+  for (let i = 1; i <= daysInMonth; i++) {
+    const d = new Date(year, month, i);
+    const dateStr = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    const dayObj = state.schedule[dateStr];
+    
+    if (dayObj && dayObj.work) {
+      const pay = parseFloat(calcPay(dayObj));
+      totalPay += pay;
+      totalDays++;
+      tableHtml += `
+        <tr>
+          <td>${i} ${MONTHS[month]}</td>
+          <td>${DAYS[d.getDay()]}</td>
+          <td>${dayObj.start} - ${dayObj.end}</td>
+          <td>$${dayObj.rate1} / $${dayObj.rate2}</td>
+          <td>$${pay.toFixed(2)}</td>
+        </tr>
+      `;
+    }
+  }
+  
+  tableHtml += `
+      </tbody>
+      <tfoot>
+        <tr>
+          <th colspan="4" style="text-align:right">TOTAL DAYS WORKED:</th>
+          <th>${totalDays}</th>
+        </tr>
+        <tr>
+          <th colspan="4" style="text-align:right">TOTAL EARNINGS:</th>
+          <th>$${totalPay.toFixed(2)}</th>
+        </tr>
+      </tfoot>
+    </table>
+  `;
+  
+  document.getElementById('printTimesheet').innerHTML = tableHtml;
+  window.print();
+}
 
 /* =========================================================
-   MODALS
+   CSV EXPORT (EXCEL)
+   ========================================================= */
+function downloadCSV(){
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const daysInMonth = now.getDate();
+  
+  let csv = `"Date","Day","Start","End","Rate1","Rate2","Total Pay"\n`;
+  let totalPay = 0;
+  
+  for (let i = 1; i <= daysInMonth; i++) {
+    const d = new Date(year, month, i);
+    const dateStr = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    const dayObj = state.schedule[dateStr];
+    
+    if (dayObj && dayObj.work) {
+      const pay = parseFloat(calcPay(dayObj));
+      totalPay += pay;
+      csv += `"${i} ${MONTHS[month]} ${year}","${DAYS[d.getDay()]}","${dayObj.start}","${dayObj.end}","${dayObj.rate1}","${dayObj.rate2}","${pay.toFixed(2)}"\n`;
+    }
+  }
+  csv += `\n"TOTAL EARNINGS","","","","","","${totalPay.toFixed(2)}"\n`;
+  
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `subuh-timesheet-${MONTHS[month]}-${year}.csv`;
+  a.click();
+}
+
+/* =========================================================
+   MODALS & UI
    ========================================================= */
 function openModal(id){ document.getElementById(id).classList.add('open'); }
 function closeModal(id){ document.getElementById(id).classList.remove('open'); }
 window.closeModal = closeModal;
+window.openShiftModal = openShiftModal;
+window.saveShift = saveShift;
+window.toggleDayOff = toggleDayOff;
+
 document.querySelectorAll('.modal').forEach(m=>{
   m.addEventListener('click', e=>{ if(e.target===m) m.classList.remove('open'); });
 });
-document.getElementById('helpBtn').addEventListener('click', ()=> openModal('helpModal'));
-document.getElementById('shareBtn').addEventListener('click', ()=>{ openShare(); openModal('shareModal'); });
-document.getElementById('backupBtn').addEventListener('click', ()=> openModal('backupModal'));
-document.getElementById('printBtn').addEventListener('click', ()=> window.print());
-document.getElementById('editPrayerBtn').addEventListener('click', openPrayerModal);
 
-/* =========================================================
-   SHARE / QR
-   ========================================================= */
-function openShare(){
+document.getElementById('helpBtn').addEventListener('click', ()=> openModal('helpModal'));
+document.getElementById('shareBtn').addEventListener('click', ()=>{ 
   const url = location.href.split('#')[0];
   document.getElementById('shareUrlText').textContent = url;
-  const qr = document.getElementById('qrBox');
-  qr.innerHTML = `<img alt="QR" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}">`;
-}
-function copyLink(){
-  navigator.clipboard.writeText(location.href.split('#')[0]).then(()=> alert('Link copied!'));
-}
-function nativeShare(){
-  const url = location.href.split('#')[0];
-  if(navigator.share) navigator.share({title:'Subuh Duty – Al-Khair', url});
-  else copyLink();
-}
+  document.getElementById('qrBox').innerHTML = `<img alt="QR" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}">`;
+  openModal('shareModal'); 
+});
+document.getElementById('backupBtn').addEventListener('click', ()=> openModal('backupModal'));
+document.getElementById('printBtn').addEventListener('click', preparePrint);
+
+document.getElementById('expandBtn').addEventListener('click', ()=>{
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('collapsed'));
+});
+document.getElementById('collapseBtn').addEventListener('click', ()=>{
+  document.querySelectorAll('.section').forEach(s=>s.classList.add('collapsed'));
+});
+document.getElementById('themeBtn').addEventListener('click', ()=>{
+  state.theme = state.theme==='green'?'blue':'green';
+  document.body.dataset.theme = state.theme;
+  save();
+});
 
 /* =========================================================
-   BACKUP / RESTORE / CSV
+   NOTES & TASKS
    ========================================================= */
-function download(filename, content, type='text/plain'){
-  const blob = new Blob([content], {type});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = filename;
-  a.click();
-  setTimeout(()=> URL.revokeObjectURL(a.href), 2000);
-}
-function downloadJSON(){
-  const data = { ...state, exportedAt: new Date().toISOString() };
-  download(`subuh-duty-backup-${new Date().toISOString().slice(0,10)}.json`,
-    JSON.stringify(data, null, 2), 'application/json');
-}
-function downloadCSV(){
-  const rows = [['Section','Item ID','Task','Done']];
-  state.sections.forEach(sec=>{
-    sec.items.forEach(it=>{
-      const text = it.text.replace(/<[^>]+>/g,'');
-      rows.push([sec.title, it.id, text, state.checks[it.id]?'Yes':'No']);
-    });
-  });
-  const csv = rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
-  download(`subuh-duty-${new Date().toISOString().slice(0,10)}.csv`, csv, 'text/csv');
-}
-function restoreJSON(){
-  const f = document.getElementById('restoreFile').files[0];
-  if(!f){ alert('Choose a JSON file first'); return; }
-  const r = new FileReader();
-  r.onload = e=>{
-    try{
-      const data = JSON.parse(e.target.result);
-      if(!data.sections) throw new Error('Invalid backup');
-      state.sections = data.sections;
-      state.checks = data.checks || {};
-      state.notes = data.notes || '';
-      state.theme = data.theme || 'green';
-      state.prayers = data.prayers || {...DEFAULT_PRAYERS};
-      save(); renderChecklist(); renderPrayerGrid(); applyTheme();
-      notesBox.value = state.notes;
-      closeModal('backupModal');
-      alert('Restored!');
-    }catch(err){ alert('Restore failed: '+err.message); }
-  };
-  r.readAsText(f);
-}
-function resetAll(){
-  if(!confirm('Reset ALL data (tasks, ticks, notes, times, theme)? This cannot be undone.')) return;
-  state = {
-    sections: JSON.parse(JSON.stringify(DEFAULT_SECTIONS)),
-    checks:{}, notes:'', theme:'green',
-    prayers:{...DEFAULT_PRAYERS}
-  };
-  save(); renderChecklist(); renderPrayerGrid(); applyTheme();
-  notesBox.value = '';
-  closeModal('backupModal');
-}
+const notesBox = document.getElementById('notesBox');
+notesBox.addEventListener('input', ()=>{ state.notes = notesBox.value; save(); });
 
-/* =========================================================
-   PRAYER TIMES EDIT
-   ========================================================= */
-function openPrayerModal(){
-  const f = document.getElementById('prayerEditFields');
-  f.innerHTML = PRAYER_KEYS.map(k=>`
-    <label style="display:block;font-size:.85rem;margin-bottom:6px">${k}
-      <input type="time" data-prayer="${k}" value="${state.prayers[k]}" style="margin-top:4px">
-    </label>
-  `).join('');
-  openModal('prayerModal');
-}
-function savePrayerTimes(){
-  document.querySelectorAll('[data-prayer]').forEach(inp=>{
-    if(inp.value) state.prayers[inp.dataset.prayer] = inp.value;
-  });
-  save(); renderPrayerGrid(); updateDateline();
-  closeModal('prayerModal');
-}
-
-/* =========================================================
-   TASK ADD / EDIT / DELETE
-   ========================================================= */
 let editingTaskId = null, editingSectionId = null;
 function openTaskModal(taskId, sectionId){
   editingTaskId = taskId; editingSectionId = sectionId || null;
@@ -736,44 +869,72 @@ document.getElementById('taskSaveBtn').addEventListener('click', ()=>{
   }
   save(); renderChecklist();
   closeModal('taskModal');
-  editingTaskId = editingSectionId = null;
 });
 function deleteItem(id){
   if(!confirm('Delete this task?')) return;
-  state.sections.forEach(s=>{
-    s.items = s.items.filter(i=> i.id !== id);
-  });
+  state.sections.forEach(s=>{ s.items = s.items.filter(i=> i.id !== id); });
   delete state.checks[id];
   save(); renderChecklist();
 }
 
 /* =========================================================
-   PWA MANIFEST
+   PRAYER TIMES
    ========================================================= */
-(function makeManifest(){
-  const manifest = {
-    name: "Subuh Duty – Masjid Al-Khair",
-    short_name: "Subuh Duty",
-    start_url: ".",
-    display: "standalone",
-    background_color: "#0b1a13",
-    theme_color: "#0f3b2c",
-    icons: [{
-      src: "data:image/svg+xml," + encodeURIComponent(
-        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-          <rect width="100" height="100" rx="20" fill="#0f3b2c"/>
-          <text x="50" y="68" font-size="52" text-anchor="middle" fill="#2ea77a">🌙</text>
-        </svg>`
-      ),
-      sizes: "100x100", type: "image/svg+xml", purpose: "any"
-    }]
-  };
-  const blob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
-  document.getElementById('manifestLink').setAttribute('href', URL.createObjectURL(blob));
-})();
+document.getElementById('editPrayerBtn').addEventListener('click', ()=>{
+  const f = document.getElementById('prayerEditFields');
+  f.innerHTML = PRAYER_KEYS.map(k=>`
+    <label style="display:block;font-size:.85rem;margin-bottom:6px">${k}
+      <input type="time" data-prayer="${k}" value="${state.prayers[k]}" style="margin-top:4px">
+    </label>
+  `).join('');
+  openModal('prayerModal');
+});
+function savePrayerTimes(){
+  document.querySelectorAll('[data-prayer]').forEach(inp=>{
+    if(inp.value) state.prayers[inp.dataset.prayer] = inp.value;
+  });
+  save(); renderPrayerGrid(); updateDateline();
+  closeModal('prayerModal');
+}
 
 /* =========================================================
-   INIT
+   BACKUP / RESTORE
+   ========================================================= */
+function downloadJSON(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `subuh-backup-${getTodayStr()}.json`;
+  a.click();
+}
+function restoreJSON(){
+  const f = document.getElementById('restoreFile').files[0];
+  if(!f){ alert('Choose a JSON file first'); return; }
+  const r = new FileReader();
+  r.onload = e=>{
+    try{
+      const data = JSON.parse(e.target.result);
+      if(data.sections) state.sections = data.sections;
+      if(data.checks) state.checks = data.checks;
+      if(data.notes) state.notes = data.notes;
+      if(data.prayers) state.prayers = data.prayers;
+      if(data.schedule) state.schedule = data.schedule;
+      save(); renderChecklist(); renderPrayerGrid(); renderWorkSchedule();
+      notesBox.value = state.notes;
+      closeModal('backupModal');
+      alert('Restored!');
+    }catch(err){ alert('Restore failed: '+err.message); }
+  };
+  r.readAsText(f);
+}
+function resetAll(){
+  if(!confirm('Reset ALL data?')) return;
+  localStorage.removeItem(STORAGE);
+  location.reload();
+}
+
+/* =========================================================
+   INIT & TIMERS
    ========================================================= */
 function tick(){
   updateDateline();
@@ -781,7 +942,7 @@ function tick(){
 }
 function init(){
   load();
-  applyTheme();
+  document.body.dataset.theme = state.theme;
   notesBox.value = state.notes || '';
   renderChecklist();
   renderPrayerGrid();
@@ -789,10 +950,27 @@ function init(){
   tick();
 }
 init();
-setInterval(tick, 30000);
+
+// Update countdown every 50ms for the milliseconds effect
+setInterval(() => {
+  const now = new Date();
+  const next = getNextPrayer(now);
+  if(next){
+    const diffMs = next.date - now;
+    const diffH = String(Math.floor(diffMs / 3600000)).padStart(2,'0');
+    const diffM = String(Math.floor((diffMs % 3600000) / 60000)).padStart(2,'0');
+    const diffS = String(Math.floor((diffMs % 60000) / 1000)).padStart(2,'0');
+    const diffMsOnly = String(diffMs % 1000).padStart(3,'0').substring(0,2);
+    const el = document.querySelector('.dateline .countdown');
+    if(el) el.textContent = `(${diffH}:${diffM}:${diffS}:${diffMsOnly})`;
+  }
+}, 50);
+
+// Sync date/highlight every 30s
+setInterval(() => { renderPrayerGrid(); renderWorkSchedule(); }, 30000);
 
 /* =========================================================
-   SERVICE WORKER REGISTER
+   SERVICE WORKER
    ========================================================= */
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
