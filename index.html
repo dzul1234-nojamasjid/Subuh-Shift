@@ -183,7 +183,7 @@ body{
   .check-item input[type="checkbox"]{width:12px;height:12px}
   
   .print-timesheet { display:block!important; margin-top:20px; border-top:2px solid #000; padding-top:10px;}
-  .print-timesheet table { width:100%; border-collapse:collapse; font-size:11px;}
+  .print-timesheet table { width:100%; border-collapse:collapse; font-size:11px; margin-bottom:20px;}
   .print-timesheet th, .print-timesheet td { border:1px solid #999; padding:6px; text-align:left;}
   .print-timesheet th { background:#eee;}
   .print-timesheet h3 { margin-bottom: 10px; }
@@ -222,6 +222,7 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
       <button class="iconbtn" id="collapseBtn" title="Collapse All">⬆️</button>
       <button class="iconbtn" id="helpBtn" title="Help">❓</button>
       <button class="iconbtn" id="themeBtn" title="Toggle theme">🎨</button>
+      <button class="iconbtn" id="budgetBtn" title="Budget Tracker">💰</button>
       <button class="iconbtn" id="shareBtn" title="Share / QR" style="font-weight:900;font-size:1rem;letter-spacing:-.5px">QR</button>
       <button class="iconbtn" id="backupBtn" title="Backup / Restore">💾</button>
       <button class="iconbtn" id="printABtn" title="Print Checklist" style="font-weight:800;color:var(--warn)">🖨️ A</button>
@@ -272,7 +273,7 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
   <!-- FOOTER -->
   <div class="footer">
     <div class="crafted">✨ Crafted by dzul art ✨</div>
-    <div class="no-print">Masjid Al-Khair · v2.5 · 2km walk daily 💪</div>
+    <div class="no-print">Masjid Al-Khair · v3.0 · 2km walk daily 💪</div>
   </div>
 
 </div>
@@ -304,6 +305,35 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
   </div>
 </div>
 
+<!-- ===== MODAL: BUDGET TRACKER ===== -->
+<div class="modal" id="budgetModal">
+  <div class="modal-card">
+    <h3>💰 Monthly Budget Tracker <button onclick="closeModal('budgetModal')">×</button></h3>
+    <p style="font-size:.8rem;margin-bottom:12px">Enter your estimated expenses for the month. This will be added to Print B.</p>
+    
+    <label style="font-size:.8rem">Town Council / Rent ($)</label>
+    <input type="number" class="budget-input" data-key="town" step="0.01">
+    
+    <label style="font-size:.8rem">Telco & Broadband ($)</label>
+    <input type="number" class="budget-input" data-key="telco" step="0.01">
+    
+    <label style="font-size:.8rem">Groceries & Market ($)</label>
+    <input type="number" class="budget-input" data-key="grocery" step="0.01">
+
+    <label style="font-size:.8rem">Medical / Medications ($)</label>
+    <input type="number" class="budget-input" data-key="medical" step="0.01">
+
+    <label style="font-size:.8rem">Transport / Others ($)</label>
+    <input type="number" class="budget-input" data-key="transport" step="0.01">
+    
+    <div id="budgetTotal" style="margin-top:10px;font-weight:800;color:var(--danger);font-size:1.1rem;text-align:center;"></div>
+    
+    <div class="actions" style="margin-top: 20px;">
+      <button class="btn" onclick="saveBudget()" style="width: 100%;">💾 Save Budget</button>
+    </div>
+  </div>
+</div>
+
 <!-- ===== MODAL: HELP ===== -->
 <div class="modal" id="helpModal">
   <div class="modal-card">
@@ -311,8 +341,8 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
     <ul>
       <li><strong>Week Navigation:</strong> Use ⬅️ and ➡️ to view past or future weeks. Click "This Week" to snap back.</li>
       <li><strong>Shift Timer:</strong> Shows shift progress. <span style="color:var(--accent2)">Green</span> means work day. <span style="color:var(--warn)">Orange</span> means OFF day.</li>
-      <li><strong>Timesheet & Pay:</strong> Tap any day to edit times/rates or toggle your status. Changing a day sets it as the permanent default for future weeks.</li>
-      <li><strong>Print A:</strong> Prints the daily checklist. <strong>Print B:</strong> Prints the monthly salary claim table.</li>
+      <li><strong>Budget Tracker:</strong> Tap the 💰 icon to log your bills. The PDF will show if you have a surplus or deficit.</li>
+      <li><strong>Print B:</strong> Generates the monthly salary claim AND your budget breakdown.</li>
     </ul>
   </div>
 </div>
@@ -375,7 +405,7 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
 /* =========================================================
    STATE & DEFAULTS
    ========================================================= */
-const STORAGE = 'subuh_duty_v7';
+const STORAGE = 'subuh_duty_v8';
 const PRAYER_KEYS = ['Subuh','Syuruk','Dzohor','Asar','Maghrib','Isyak'];
 const DEFAULT_PRAYERS = {Subuh:'05:40',Syuruk:'07:00',Dzohor:'13:10',Asar:'16:30',Maghrib:'19:05',Isyak:'20:15'};
 
@@ -442,7 +472,8 @@ let state = {
   theme: 'green',
   prayers: {...DEFAULT_PRAYERS},
   schedule: {},
-  weeklyTemplate: null
+  weeklyTemplate: null,
+  budget: { town: 0, telco: 0, grocery: 0, medical: 0, transport: 0 }
 };
 
 let currentWeekOffset = 0; 
@@ -463,6 +494,7 @@ function load(){
       if(s.prayers) state.prayers = s.prayers;
       if(s.schedule) state.schedule = s.schedule;
       if(s.weeklyTemplate) state.weeklyTemplate = s.weeklyTemplate;
+      if(s.budget) state.budget = s.budget;
     }
   }catch(e){}
 }
@@ -597,8 +629,6 @@ function renderPrayerGrid(){
 
 function updateShiftTimer() {
   const now = new Date();
-  
-  // Determine if today is a work day or off day
   const todayObj = getDayObj(now);
   const card = document.getElementById('shiftTimerCard');
   
@@ -613,13 +643,12 @@ function updateShiftTimer() {
   const endMin = 9 * 60; 
   
   let pct = 0;
-  // Only calculate percentage if it's a WORK day
   if (todayObj.work) {
     if (currentMin < startMin) pct = 0; 
     else if (currentMin >= endMin) pct = 100; 
     else pct = Math.round(((currentMin - startMin) / (endMin - startMin)) * 100);
   } else {
-    pct = 0; // OFF day = 0%
+    pct = 0;
   }
   
   document.getElementById('progressFill').style.width = pct + '%';
@@ -632,18 +661,15 @@ function updateShiftTimer() {
 function getDayObj(date) {
   const dateStr = date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
   
-  // 1. If this specific date has been manually overridden, use it
   if (state.schedule[dateStr]) {
     return state.schedule[dateStr];
   }
   
-  // 2. Check if it falls in the custom start week (Dec 7 - Dec 13)
   const dTime = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-  const startWeekTime = new Date(2026, 11, 7).getTime(); // 7 Dec 2026
-  const endWeekTime = new Date(2026, 11, 13).getTime();  // 13 Dec 2026
+  const startWeekTime = new Date(2026, 11, 7).getTime(); 
+  const endWeekTime = new Date(2026, 11, 13).getTime();  
   
   if (dTime >= startWeekTime && dTime <= endWeekTime) {
-    // Only Sunday 13 Dec is WORK
     const isWork = (date.getDay() === 0); 
     return {
       work: isWork,
@@ -654,7 +680,6 @@ function getDayObj(date) {
     };
   }
   
-  // 3. If we have a saved weekly template (from user edits), apply it
   if (state.weeklyTemplate) {
     const dayIndex = date.getDay(); 
     const template = state.weeklyTemplate[dayIndex];
@@ -667,8 +692,7 @@ function getDayObj(date) {
     };
   }
   
-  // 4. Hardcoded default for future weeks (Tue, Thu, Sat, Sun)
-  const defaultWorkDays = [0, 2, 4, 6]; // Sun=0, Tue=2, Thu=4, Sat=6
+  const defaultWorkDays = [0, 2, 4, 6]; 
   return {
     work: defaultWorkDays.includes(date.getDay()),
     start: "04:30",
@@ -755,7 +779,6 @@ function changeWeek(dir) {
   const mondayOfThisWeek = new Date(today);
   mondayOfThisWeek.setDate(today.getDate() - distanceToMonday + (newOffset * 7));
   
-  // Block going back before Mon, 7 Dec 2026
   const startTime = new Date(2026, 11, 7).getTime();
   if (mondayOfThisWeek.getTime() < startTime) {
     return; 
@@ -888,17 +911,46 @@ function toggleDayOff() {
 }
 
 /* =========================================================
+   BUDGET TRACKER
+   ========================================================= */
+document.getElementById('budgetBtn').addEventListener('click', () => {
+  document.querySelectorAll('.budget-input').forEach(inp => {
+    inp.value = state.budget[inp.dataset.key] || '';
+  });
+  updateBudgetTotal();
+  openModal('budgetModal');
+});
+
+function updateBudgetTotal() {
+  let total = 0;
+  document.querySelectorAll('.budget-input').forEach(inp => {
+    total += parseFloat(inp.value) || 0;
+  });
+  document.getElementById('budgetTotal').textContent = `Total Monthly Expenses: $${total.toFixed(2)}`;
+}
+
+document.querySelectorAll('.budget-input').forEach(inp => {
+  inp.addEventListener('input', updateBudgetTotal);
+});
+
+function saveBudget() {
+  document.querySelectorAll('.budget-input').forEach(inp => {
+    state.budget[inp.dataset.key] = parseFloat(inp.value) || 0;
+  });
+  save();
+  closeModal('budgetModal');
+}
+
+/* =========================================================
    PRINT LOGIC (A & B)
    ========================================================= */
 function buildTimesheetHTML() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const daysInMonth = now.getDate();
+  // Use the stored start date for calculations
+  const startDate = new Date(2026, 11, 7); // 7 Dec 2026
+  const year = startDate.getFullYear();
+  const month = startDate.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate(); // 31 days in Dec
   
-  // Target the official start date (7 Dec 2026)
-  const startDate = new Date(2026, 11, 7); // Month is 0-indexed (11 = Dec)
-
   let tableHtml = `
     <h3>Monthly Timesheet Summary (${MONTHS[month]} ${year})</h3>
     <table>
@@ -945,16 +997,69 @@ function buildTimesheetHTML() {
       </tbody>
       <tfoot>
         <tr>
-          <th colspan="4" style="text-align:right">TOTAL DAYS WORKED:</th>
-          <th>${totalDays}</th>
-        </tr>
-        <tr>
-          <th colspan="4" style="text-align:right">TOTAL EARNINGS (FOR BUDGET):</th>
+          <th colspan="4" style="text-align:right">TOTAL EARNINGS:</th>
           <th>$${totalPay.toFixed(2)}</th>
         </tr>
       </tfoot>
     </table>
   `;
+
+  // --- BUDGET SECTION ---
+  let totalExpenses = 0;
+  let budgetRows = '';
+  const budgetLabels = {
+    town: 'Town Council / Rent',
+    telco: 'Telco & Broadband',
+    grocery: 'Groceries & Market',
+    medical: 'Medical / Medications',
+    transport: 'Transport / Others'
+  };
+
+  for (const [key, label] of Object.entries(budgetLabels)) {
+    const val = state.budget[key] || 0;
+    totalExpenses += val;
+    if (val > 0) {
+      budgetRows += `<tr><td colspan="4">${label}</td><td>$${val.toFixed(2)}</td></tr>`;
+    }
+  }
+
+  if (totalExpenses > 0) {
+    const netBalance = totalPay - totalExpenses;
+    const balanceColor = netBalance >= 0 ? '#1e7b5c' : '#ef4444';
+    
+    tableHtml += `
+      <br>
+      <h3>💰 Expenses & Bills (${MONTHS[month]} ${year})</h3>
+      <table>
+        <thead>
+          <tr>
+            <th colspan="4">Item</th>
+            <th>Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${budgetRows}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th colspan="4" style="text-align:right">TOTAL EXPENSES:</th>
+            <th>$${totalExpenses.toFixed(2)}</th>
+          </tr>
+          <tr>
+            <th colspan="4" style="text-align:right">NET BALANCE (Survive Fund):</th>
+            <th style="color:${balanceColor}">$${netBalance.toFixed(2)}</th>
+          </tr>
+        </tfoot>
+      </table>
+    `;
+  } else {
+     tableHtml += `
+      <br>
+      <h3>💰 Expenses & Bills</h3>
+      <p style="font-size:12px; color:#666; font-style:italic;">No expenses entered. Tap the 💰 icon in the app to track your bills.</p>
+     `;
+  }
+
   return tableHtml;
 }
 
@@ -964,9 +1069,9 @@ function printA() {
 }
 
 function printB() {
-  const now = new Date();
-  document.getElementById('printMonth').textContent = `${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
-  document.getElementById('printDate').textContent = `${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+  const startDate = new Date(2026, 11, 7);
+  document.getElementById('printMonth').textContent = `${MONTHS[startDate.getMonth()]} ${startDate.getFullYear()}`;
+  document.getElementById('printDate').textContent = `${new Date().getDate()} ${MONTHS[new Date().getMonth()]} ${new Date().getFullYear()}`;
   document.getElementById('printTimesheet').innerHTML = buildTimesheetHTML();
   
   document.body.classList.add('print-timesheet-mode');
@@ -979,11 +1084,10 @@ function printB() {
    CSV EXPORT (EXCEL)
    ========================================================= */
 function downloadCSV(){
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const daysInMonth = now.getDate();
   const startDate = new Date(2026, 11, 7); 
+  const year = startDate.getFullYear();
+  const month = startDate.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
   
   let csv = `"Date","Day","Start","End","Rate1","Rate2","Total Pay"\n`;
   let totalPay = 0;
@@ -1018,6 +1122,7 @@ window.closeModal = closeModal;
 window.openShiftModal = openShiftModal;
 window.saveShift = saveShift;
 window.toggleDayOff = toggleDayOff;
+window.saveBudget = saveBudget;
 
 document.querySelectorAll('.modal').forEach(m=>{
   m.addEventListener('click', e=>{ if(e.target===m) m.classList.remove('open'); });
@@ -1133,6 +1238,7 @@ function restoreJSON(){
       if(data.prayers) state.prayers = data.prayers;
       if(data.schedule) state.schedule = data.schedule;
       if(data.weeklyTemplate) state.weeklyTemplate = data.weeklyTemplate;
+      if(data.budget) state.budget = data.budget;
       save(); renderChecklist(); renderPrayerGrid(); renderWorkSchedule();
       notesBox.value = state.notes;
       closeModal('backupModal');
