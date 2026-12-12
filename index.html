@@ -193,9 +193,14 @@ body{
 }
 /* Hide print sections by default on screen */
 .print-header, .print-timesheet { display:none; }
-/* Modifier for Print B */
+/* Modifier for Print B (Hide checklist and budget) */
 body.print-timesheet-mode #checklistContainer { display: none !important; }
 body.print-timesheet-mode .print-timesheet { display: block !important; }
+body.print-timesheet-mode #budgetPrintSection { display: none !important; }
+/* Modifier for Print C (Hide checklist and timesheet) */
+body.print-budget-mode #checklistContainer { display: none !important; }
+body.print-budget-mode .print-timesheet { display: block !important; }
+body.print-budget-mode #timesheetPrintSection { display: none !important; }
 </style>
 </head>
 <body data-theme="green">
@@ -227,6 +232,7 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
       <button class="iconbtn" id="backupBtn" title="Backup / Restore">💾</button>
       <button class="iconbtn" id="printABtn" title="Print Checklist" style="font-weight:800;color:var(--warn)">🖨️ A</button>
       <button class="iconbtn" id="printBBtn" title="Print Timesheet" style="font-weight:800;color:var(--warn)">🖨️ B</button>
+      <button class="iconbtn" id="printCBtn" title="Print Expenses" style="font-weight:800;color:var(--warn)">🖨️ C</button>
     </div>
   </div>
 
@@ -259,9 +265,10 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
   <!-- CHECKLIST -->
   <div id="checklistContainer"></div>
 
-  <!-- PRINT ONLY TIMESHEET -->
+  <!-- PRINT ONLY TIMESHEET & BUDGET -->
   <div class="print-timesheet" id="printTimesheet">
-    <!-- Injected via JS -->
+    <div id="timesheetPrintSection"></div>
+    <div id="budgetPrintSection"></div>
   </div>
 
   <!-- NOTES -->
@@ -273,7 +280,7 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
   <!-- FOOTER -->
   <div class="footer">
     <div class="crafted">✨ Crafted by dzul art ✨</div>
-    <div class="no-print">Masjid Al-Khair · v3.0 · 2km walk daily 💪</div>
+    <div class="no-print">Masjid Al-Khair · v3.1 · 2km walk daily 💪</div>
   </div>
 
 </div>
@@ -309,7 +316,7 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
 <div class="modal" id="budgetModal">
   <div class="modal-card">
     <h3>💰 Monthly Budget Tracker <button onclick="closeModal('budgetModal')">×</button></h3>
-    <p style="font-size:.8rem;margin-bottom:12px">Enter your estimated expenses for the month. This will be added to Print B.</p>
+    <p style="font-size:.8rem;margin-bottom:12px">Enter your estimated expenses for the month. This will be added to Print C.</p>
     
     <label style="font-size:.8rem">Town Council / Rent ($)</label>
     <input type="number" class="budget-input" data-key="town" step="0.01">
@@ -341,8 +348,8 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
     <ul>
       <li><strong>Week Navigation:</strong> Use ⬅️ and ➡️ to view past or future weeks. Click "This Week" to snap back.</li>
       <li><strong>Shift Timer:</strong> Shows shift progress. <span style="color:var(--accent2)">Green</span> means work day. <span style="color:var(--warn)">Orange</span> means OFF day.</li>
-      <li><strong>Budget Tracker:</strong> Tap the 💰 icon to log your bills. The PDF will show if you have a surplus or deficit.</li>
-      <li><strong>Print B:</strong> Generates the monthly salary claim AND your budget breakdown.</li>
+      <li><strong>Budget Tracker:</strong> Tap the 💰 icon to log your bills.</li>
+      <li><strong>Print A:</strong> Checklist. <strong>Print B:</strong> Timesheet (for Mosque). <strong>Print C:</strong> Personal Expenses.</li>
     </ul>
   </div>
 </div>
@@ -405,7 +412,7 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
 /* =========================================================
    STATE & DEFAULTS
    ========================================================= */
-const STORAGE = 'subuh_duty_v8';
+const STORAGE = 'subuh_duty_v9';
 const PRAYER_KEYS = ['Subuh','Syuruk','Dzohor','Asar','Maghrib','Isyak'];
 const DEFAULT_PRAYERS = {Subuh:'05:40',Syuruk:'07:00',Dzohor:'13:10',Asar:'16:30',Maghrib:'19:05',Isyak:'20:15'};
 
@@ -942,14 +949,13 @@ function saveBudget() {
 }
 
 /* =========================================================
-   PRINT LOGIC (A & B)
+   PRINT LOGIC (A, B, C)
    ========================================================= */
 function buildTimesheetHTML() {
-  // Use the stored start date for calculations
-  const startDate = new Date(2026, 11, 7); // 7 Dec 2026
+  const startDate = new Date(2026, 11, 7); 
   const year = startDate.getFullYear();
   const month = startDate.getMonth();
-  const daysInMonth = new Date(year, month + 1, 0).getDate(); // 31 days in Dec
+  const daysInMonth = new Date(year, month + 1, 0).getDate(); 
   
   let tableHtml = `
     <h3>Monthly Timesheet Summary (${MONTHS[month]} ${year})</h3>
@@ -971,8 +977,6 @@ function buildTimesheetHTML() {
   
   for (let i = 1; i <= daysInMonth; i++) {
     const d = new Date(year, month, i);
-    
-    // Skip dates before the official start date
     if (d.getTime() < startDate.getTime()) continue;
 
     const dayObj = getDayObj(d);
@@ -1003,8 +1007,10 @@ function buildTimesheetHTML() {
       </tfoot>
     </table>
   `;
+  return { html: tableHtml, total: totalPay };
+}
 
-  // --- BUDGET SECTION ---
+function buildBudgetHTML(totalEarnings) {
   let totalExpenses = 0;
   let budgetRows = '';
   const budgetLabels = {
@@ -1023,48 +1029,39 @@ function buildTimesheetHTML() {
     }
   }
 
-  if (totalExpenses > 0) {
-    const netBalance = totalPay - totalExpenses;
-    const balanceColor = netBalance >= 0 ? '#1e7b5c' : '#ef4444';
-    
-    tableHtml += `
-      <br>
-      <h3>💰 Expenses & Bills (${MONTHS[month]} ${year})</h3>
-      <table>
-        <thead>
-          <tr>
-            <th colspan="4">Item</th>
-            <th>Amount</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${budgetRows}
-        </tbody>
-        <tfoot>
-          <tr>
-            <th colspan="4" style="text-align:right">TOTAL EXPENSES:</th>
-            <th>$${totalExpenses.toFixed(2)}</th>
-          </tr>
-          <tr>
-            <th colspan="4" style="text-align:right">NET BALANCE (Survive Fund):</th>
-            <th style="color:${balanceColor}">$${netBalance.toFixed(2)}</th>
-          </tr>
-        </tfoot>
-      </table>
-    `;
-  } else {
-     tableHtml += `
-      <br>
-      <h3>💰 Expenses & Bills</h3>
-      <p style="font-size:12px; color:#666; font-style:italic;">No expenses entered. Tap the 💰 icon in the app to track your bills.</p>
-     `;
-  }
+  const netBalance = totalEarnings - totalExpenses;
+  const balanceColor = netBalance >= 0 ? '#1e7b5c' : '#ef4444';
 
-  return tableHtml;
+  let html = `
+    <br>
+    <h3>💰 Personal Expenses & Bills</h3>
+    <table>
+      <thead>
+        <tr>
+          <th colspan="4">Item</th>
+          <th>Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${budgetRows || '<tr><td colspan="5" style="text-align:center;font-style:italic;">No expenses entered.</td></tr>'}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th colspan="4" style="text-align:right">TOTAL EXPENSES:</th>
+          <th>$${totalExpenses.toFixed(2)}</th>
+        </tr>
+        <tr>
+          <th colspan="4" style="text-align:right">NET BALANCE (Survive Fund):</th>
+          <th style="color:${balanceColor}">$${netBalance.toFixed(2)}</th>
+        </tr>
+      </tfoot>
+    </table>
+  `;
+  return html;
 }
 
 function printA() {
-  document.body.classList.remove('print-timesheet-mode');
+  document.body.className = '';
   window.print();
 }
 
@@ -1072,12 +1069,30 @@ function printB() {
   const startDate = new Date(2026, 11, 7);
   document.getElementById('printMonth').textContent = `${MONTHS[startDate.getMonth()]} ${startDate.getFullYear()}`;
   document.getElementById('printDate').textContent = `${new Date().getDate()} ${MONTHS[new Date().getMonth()]} ${new Date().getFullYear()}`;
-  document.getElementById('printTimesheet').innerHTML = buildTimesheetHTML();
   
-  document.body.classList.add('print-timesheet-mode');
+  const tsData = buildTimesheetHTML();
+  document.getElementById('timesheetPrintSection').innerHTML = tsData.html;
+  document.getElementById('budgetPrintSection').innerHTML = '';
+  
+  document.body.className = 'print-timesheet-mode';
   window.print();
   
-  setTimeout(() => document.body.classList.remove('print-timesheet-mode'), 1000);
+  setTimeout(() => document.body.className = '', 1000);
+}
+
+function printC() {
+  const startDate = new Date(2026, 11, 7);
+  document.getElementById('printMonth').textContent = `${MONTHS[startDate.getMonth()]} ${startDate.getFullYear()}`;
+  document.getElementById('printDate').textContent = `${new Date().getDate()} ${MONTHS[new Date().getMonth()]} ${new Date().getFullYear()}`;
+  
+  const tsData = buildTimesheetHTML();
+  document.getElementById('timesheetPrintSection').innerHTML = '';
+  document.getElementById('budgetPrintSection').innerHTML = buildBudgetHTML(tsData.total);
+  
+  document.body.className = 'print-budget-mode';
+  window.print();
+  
+  setTimeout(() => document.body.className = '', 1000);
 }
 
 /* =========================================================
@@ -1138,6 +1153,7 @@ document.getElementById('shareBtn').addEventListener('click', ()=>{
 document.getElementById('backupBtn').addEventListener('click', ()=> openModal('backupModal'));
 document.getElementById('printABtn').addEventListener('click', printA);
 document.getElementById('printBBtn').addEventListener('click', printB);
+document.getElementById('printCBtn').addEventListener('click', printC);
 
 document.getElementById('expandBtn').addEventListener('click', ()=>{
   document.querySelectorAll('.section').forEach(s=>s.classList.remove('collapsed'));
