@@ -287,7 +287,7 @@ body.print-checklist-mode #printTimesheet { display: none !important; }
   <!-- FOOTER -->
   <div class="footer">
     <div class="crafted">✨ Crafted by dzul art ✨</div>
-    <div class="no-print">Masjid Al-Khair · v3.2 · 2km walk daily 💪</div>
+    <div class="no-print">Masjid Al-Khair · v3.3 · 2km walk daily 💪</div>
   </div>
 
 </div>
@@ -323,27 +323,18 @@ body.print-checklist-mode #printTimesheet { display: none !important; }
 <div class="modal" id="budgetModal">
   <div class="modal-card">
     <h3>💰 Monthly Budget Tracker <button onclick="closeModal('budgetModal')">×</button></h3>
-    <p style="font-size:.8rem;margin-bottom:12px">Enter your estimated expenses for the month. This will be added to Print C.</p>
+    <p style="font-size:.8rem;margin-bottom:12px">Enter your estimated expenses. Tap + to add, 🗑️ to remove.</p>
     
-    <label style="font-size:.8rem">Town Council / Rent ($)</label>
-    <input type="number" class="budget-input" data-key="town" step="0.01">
+    <div id="budgetListContainer"></div>
     
-    <label style="font-size:.8rem">Telco & Broadband ($)</label>
-    <input type="number" class="budget-input" data-key="telco" step="0.01">
-    
-    <label style="font-size:.8rem">Groceries & Market ($)</label>
-    <input type="number" class="budget-input" data-key="grocery" step="0.01">
+    <div style="margin-top: 15px; display:flex; gap:8px;">
+      <button class="btn alt" onclick="addBudgetItem()" style="flex:1;">+ Add Expense</button>
+    </div>
 
-    <label style="font-size:.8rem">Medical / Medications ($)</label>
-    <input type="number" class="budget-input" data-key="medical" step="0.01">
-
-    <label style="font-size:.8rem">Transport / Others ($)</label>
-    <input type="number" class="budget-input" data-key="transport" step="0.01">
-    
-    <div id="budgetTotal" style="margin-top:10px;font-weight:800;color:var(--danger);font-size:1.1rem;text-align:center;"></div>
+    <div id="budgetTotal" style="margin-top:15px;font-weight:800;color:var(--danger);font-size:1.1rem;text-align:center;"></div>
     
     <div class="actions" style="margin-top: 20px;">
-      <button class="btn" onclick="saveBudget()" style="width: 100%;">💾 Save Budget</button>
+      <button class="btn" onclick="saveBudget()" style="width: 100%;">💾 Save & Close</button>
     </div>
   </div>
 </div>
@@ -419,7 +410,7 @@ body.print-checklist-mode #printTimesheet { display: none !important; }
 /* =========================================================
    STATE & DEFAULTS
    ========================================================= */
-const STORAGE = 'subuh_duty_v9';
+const STORAGE = 'subuh_duty_v10';
 const PRAYER_KEYS = ['Subuh','Syuruk','Dzohor','Asar','Maghrib','Isyak'];
 const DEFAULT_PRAYERS = {Subuh:'05:40',Syuruk:'07:00',Dzohor:'13:10',Asar:'16:30',Maghrib:'19:05',Isyak:'20:15'};
 
@@ -479,6 +470,23 @@ const DEFAULT_SECTIONS = [
   ]}
 ];
 
+// Pre-loaded your budget items
+const DEFAULT_BUDGET = [
+  { id: 'b1', name: 'Town Council / Rent', amount: 71.10, note: 'Monthly' },
+  { id: 'b2', name: 'GOMO (SingTel 4G)', amount: 10.99, note: 'Monthly' },
+  { id: 'b3', name: 'HomeBroadband (M1)', amount: 16.35, note: 'Monthly' },
+  { id: 'b4', name: 'SP (Singapore Power)', amount: 140.00, note: 'Est. $135.64 last mth' },
+  { id: 'b5', name: 'Polyclinic', amount: 0, note: 'As needed' },
+  { id: 'b6', name: 'Hospital', amount: 0, note: 'As needed' },
+  { id: 'b7', name: 'YouTrip / Derma Subuh', amount: 28.00, note: 'Sat/Sun $4, Fri $20' },
+  { id: 'b8', name: 'Transport (Bus/MRT/Taxi)', amount: 0, note: 'As needed' },
+  { id: 'b9', name: 'Travels Overseas', amount: 0, note: 'As needed' },
+  { id: 'b10', name: 'Others', amount: 0, note: '' },
+  { id: 'b11', name: 'Touch and Go topup', amount: 0, note: '' },
+  { id: 'b12', name: 'NTUC membership', amount: 9.00, note: 'Monthly' },
+  { id: 'b13', name: 'IBG Iras Property Tax', amount: 12.41, note: 'Monthly' }
+];
+
 let state = {
   sections: JSON.parse(JSON.stringify(DEFAULT_SECTIONS)),
   checks: {},
@@ -487,7 +495,7 @@ let state = {
   prayers: {...DEFAULT_PRAYERS},
   schedule: {},
   weeklyTemplate: null,
-  budget: { town: 0, telco: 0, grocery: 0, medical: 0, transport: 0 }
+  budget: JSON.parse(JSON.stringify(DEFAULT_BUDGET)) // Now an array of objects
 };
 
 let currentWeekOffset = 0; 
@@ -928,29 +936,69 @@ function toggleDayOff() {
    BUDGET TRACKER
    ========================================================= */
 document.getElementById('budgetBtn').addEventListener('click', () => {
-  document.querySelectorAll('.budget-input').forEach(inp => {
-    inp.value = state.budget[inp.dataset.key] || '';
-  });
-  updateBudgetTotal();
+  renderBudgetInputs();
   openModal('budgetModal');
 });
 
+function renderBudgetInputs() {
+  const container = document.getElementById('budgetListContainer');
+  container.innerHTML = '';
+  
+  state.budget.forEach((item, index) => {
+    const div = document.createElement('div');
+    div.style.cssText = 'background:var(--card2); border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:10px; position:relative;';
+    div.innerHTML = `
+      <div style="display:flex; gap:8px; margin-bottom:6px;">
+        <input type="text" class="b-name" value="${item.name}" placeholder="Item Name" style="margin-bottom:0;">
+        <input type="number" class="b-amount" value="${item.amount}" placeholder="0.00" step="0.01" style="width:100px; margin-bottom:0;">
+      </div>
+      <input type="text" class="b-note" value="${item.note}" placeholder="Schedule/Note (e.g. Monthly, As needed)" style="margin-bottom:0; font-size:.8rem; padding:6px 10px;">
+      <button class="btn danger" style="position:absolute; top:-10px; right:-10px; width:26px; height:26px; padding:0; border-radius:50%; font-size:12px;" onclick="removeBudgetItem(${index})">✕</button>
+    `;
+    container.appendChild(div);
+  });
+  
+  // Add event listeners for live calculation
+  container.querySelectorAll('.b-amount').forEach(inp => {
+    inp.addEventListener('input', updateBudgetTotal);
+  });
+  updateBudgetTotal();
+}
+
+function addBudgetItem() {
+  state.budget.push({ id: 'b_' + Date.now(), name: '', amount: 0, note: '' });
+  renderBudgetInputs();
+}
+
+function removeBudgetItem(index) {
+  state.budget.splice(index, 1);
+  renderBudgetInputs();
+}
+
 function updateBudgetTotal() {
   let total = 0;
-  document.querySelectorAll('.budget-input').forEach(inp => {
+  document.querySelectorAll('.b-amount').forEach(inp => {
     total += parseFloat(inp.value) || 0;
   });
   document.getElementById('budgetTotal').textContent = `Total Monthly Expenses: $${total.toFixed(2)}`;
 }
 
-document.querySelectorAll('.budget-input').forEach(inp => {
-  inp.addEventListener('input', updateBudgetTotal);
-});
-
 function saveBudget() {
-  document.querySelectorAll('.budget-input').forEach(inp => {
-    state.budget[inp.dataset.key] = parseFloat(inp.value) || 0;
+  const newBudget = [];
+  const container = document.getElementById('budgetListContainer');
+  const divs = container.querySelectorAll('div[style*="background"]');
+  
+  divs.forEach((div, index) => {
+    const name = div.querySelector('.b-name').value;
+    const amount = parseFloat(div.querySelector('.b-amount').value) || 0;
+    const note = div.querySelector('.b-note').value;
+    
+    // Keep the original ID if possible, or generate new
+    const oldId = state.budget[index] ? state.budget[index].id : 'b_' + Date.now() + index;
+    newBudget.push({ id: oldId, name, amount, note });
   });
+  
+  state.budget = newBudget;
   save();
   closeModal('budgetModal');
 }
@@ -1020,21 +1068,14 @@ function buildTimesheetHTML() {
 function buildBudgetHTML(totalEarnings) {
   let totalExpenses = 0;
   let budgetRows = '';
-  const budgetLabels = {
-    town: 'Town Council / Rent',
-    telco: 'Telco & Broadband',
-    grocery: 'Groceries & Market',
-    medical: 'Medical / Medications',
-    transport: 'Transport / Others'
-  };
-
-  for (const [key, label] of Object.entries(budgetLabels)) {
-    const val = state.budget[key] || 0;
-    totalExpenses += val;
-    if (val > 0) {
-      budgetRows += `<tr><td colspan="4">${label}</td><td>$${val.toFixed(2)}</td></tr>`;
+  
+  state.budget.forEach(item => {
+    if (item.amount > 0 || item.name) {
+      totalExpenses += item.amount;
+      const noteText = item.note ? `<br><span style="font-size:9px;color:#555;">(${item.note})</span>` : '';
+      budgetRows += `<tr><td colspan="4">${item.name}${noteText}</td><td>$${item.amount.toFixed(2)}</td></tr>`;
     }
-  }
+  });
 
   const netBalance = totalEarnings - totalExpenses;
   const balanceColor = netBalance >= 0 ? '#1e7b5c' : '#ef4444';
@@ -1145,6 +1186,8 @@ window.closeModal = closeModal;
 window.openShiftModal = openShiftModal;
 window.saveShift = saveShift;
 window.toggleDayOff = toggleDayOff;
+window.addBudgetItem = addBudgetItem;
+window.removeBudgetItem = removeBudgetItem;
 window.saveBudget = saveBudget;
 
 document.querySelectorAll('.modal').forEach(m=>{
