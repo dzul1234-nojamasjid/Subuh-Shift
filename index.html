@@ -143,7 +143,7 @@ body{
 .btn{
   background:var(--accent);color:#fff;border:none;padding:10px 16px;border-radius:12px;
   font-family:inherit;font-size:.88rem;font-weight:600;cursor:pointer;transition:.15s;
-  display:inline-flex;align-items:center;gap:6px;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
 }
 .btn:active{transform:scale(.96)}
 .btn.alt{background:var(--card2);color:var(--text);border:1px solid var(--border)}
@@ -259,7 +259,7 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
   <!-- FOOTER -->
   <div class="footer">
     <div class="crafted">✨ Crafted by dzul art ✨</div>
-    <div class="no-print">Masjid Al-Khair · v2.2 · 2km walk daily 💪</div>
+    <div class="no-print">Masjid Al-Khair · v2.3 · 2km walk daily 💪</div>
   </div>
 
 </div>
@@ -269,6 +269,7 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
   <div class="modal-card">
     <h3 id="shiftModalTitle">✏️ Edit Shift <button onclick="closeModal('shiftModal')">×</button></h3>
     <p style="font-size:.8rem;margin-bottom:12px">Update your daily times and rates. This automatically calculates your pay.</p>
+    
     <label style="font-size:.8rem">Start Time</label>
     <input type="time" id="shiftStart">
     <label style="font-size:.8rem">End Time</label>
@@ -277,11 +278,16 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
     <input type="number" id="shiftRate1" step="0.50">
     <label style="font-size:.8rem">Rate after 7:00 AM ($)</label>
     <input type="number" id="shiftRate2" step="0.50">
+    
     <div id="shiftEarnings" style="margin-top:10px;font-weight:800;color:var(--accent2);font-size:1.1rem;text-align:center;"></div>
-    <div class="actions">
-      <button class="btn" onclick="saveShift()">💾 Save</button>
-      <button class="btn danger" onclick="toggleDayOff()" id="btnDayOff">Mark as OFF</button>
-      <button class="btn alt" onclick="closeModal('shiftModal')">Cancel</button>
+    
+    <!-- CLEAR, FOOLPROOF BUTTONS -->
+    <div class="actions" style="justify-content: space-between; margin-top: 20px;">
+      <button class="btn alt" onclick="toggleDayOff()" id="btnDayOff" style="flex: 1; padding: 12px 8px;">Toggle OFF</button>
+      <button class="btn" onclick="saveShift()" style="flex: 1;">💾 Save</button>
+    </div>
+    <div class="actions" style="margin-top: 10px;">
+      <button class="btn danger" onclick="closeModal('shiftModal')" style="width: 100%;">Close</button>
     </div>
   </div>
 </div>
@@ -293,8 +299,8 @@ body.print-timesheet-mode .print-timesheet { display: block !important; }
     <ul>
       <li><strong>Week Navigation:</strong> Use <-- and --> to view past or future weeks. Click "This Week" to snap back.</li>
       <li><strong>Shift Timer:</strong> Shows how much of the 4:30 AM – 9:00 AM shift is left.</li>
-      <li><strong>Timesheet & Pay:</strong> Tap any day to edit shift times and rates. Changing a day sets it as your default for future weeks.</li>
-      <li><strong>Print A:</strong> Checklist. <strong>Print B:</strong> Monthly Salary Claim.</li>
+      <li><strong>Timesheet & Pay:</strong> Tap any day to edit shift times, rates, or toggle your WORK/OFF status. The app remembers it for all future weeks.</li>
+      <li><strong>Print A:</strong> Prints the daily checklist. <strong>Print B:</strong> Prints the monthly salary claim table.</li>
     </ul>
   </div>
 </div>
@@ -593,7 +599,7 @@ function updateShiftTimer() {
 }
 
 /* =========================================================
-   WORK SCHEDULE & PAY (MON - SUN)
+   WORK SCHEDULE & PAY
    ========================================================= */
 function getDayObj(date) {
   const dateStr = date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
@@ -651,15 +657,12 @@ function renderWorkSchedule(){
   const container = document.getElementById('workSchedule');
   const today = new Date();
   
-  // Calculate the Monday of the current offset week
-  const currentDayOfWeek = today.getDay(); // 0=Sun, 1=Mon...
-  // Adjust so Monday is the start of the week (1), Sunday is end (0 -> treat as 7)
+  const currentDayOfWeek = today.getDay(); 
   const distanceToMonday = (currentDayOfWeek === 0 ? 6 : currentDayOfWeek - 1);
   
   const mondayOfThisWeek = new Date(today);
   mondayOfThisWeek.setDate(today.getDate() - distanceToMonday + (currentWeekOffset * 7));
   
-  // Update Title
   const sundayOfThisWeek = new Date(mondayOfThisWeek);
   sundayOfThisWeek.setDate(mondayOfThisWeek.getDate() + 6);
   
@@ -670,14 +673,12 @@ function renderWorkSchedule(){
   document.getElementById('weekTitle').textContent = titleStr;
 
   let html = '';
-  // Loop Mon (1) to Sun (0)
   const displayOrder = [1, 2, 3, 4, 5, 6, 0]; 
   
   displayOrder.forEach((dayIndex, i) => {
     const d = new Date(mondayOfThisWeek);
     d.setDate(mondayOfThisWeek.getDate() + i);
     
-    // Check if this is today
     const isToday = (d.getDate() === today.getDate() && d.getMonth() === today.getMonth() && d.getFullYear() === today.getFullYear());
     
     const dayObj = getDayObj(d);
@@ -727,8 +728,17 @@ function openShiftModal(isoStr) {
   document.getElementById('shiftRate2').value = dayObj.rate2;
   
   const btnOff = document.getElementById('btnDayOff');
-  btnOff.textContent = dayObj.work ? 'Mark as OFF (Permanent)' : 'Mark as WORK (Permanent)';
-  btnOff.className = dayObj.work ? 'btn danger' : 'btn';
+  if (dayObj.work) {
+    btnOff.textContent = 'STATUS: WORK ✅';
+    btnOff.className = 'btn alt';
+    btnOff.style.color = 'var(--accent2)';
+    btnOff.style.borderColor = 'var(--accent2)';
+  } else {
+    btnOff.textContent = 'STATUS: OFF ❌';
+    btnOff.className = 'btn alt';
+    btnOff.style.color = 'var(--danger)';
+    btnOff.style.borderColor = 'var(--danger)';
+  }
   
   updateShiftEarnings();
   openModal('shiftModal');
@@ -795,7 +805,18 @@ function toggleDayOff() {
   
   save();
   renderWorkSchedule();
-  closeModal('shiftModal');
+  
+  // Update the button style and text instantly without closing
+  const btnOff = document.getElementById('btnDayOff');
+  if (dayObj.work) {
+    btnOff.textContent = 'STATUS: WORK ✅';
+    btnOff.style.color = 'var(--accent2)';
+    btnOff.style.borderColor = 'var(--accent2)';
+  } else {
+    btnOff.textContent = 'STATUS: OFF ❌';
+    btnOff.style.color = 'var(--danger)';
+    btnOff.style.borderColor = 'var(--danger)';
+  }
 }
 
 /* =========================================================
