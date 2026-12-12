@@ -230,6 +230,7 @@ body.print-checklist-mode #printTimesheet { display: none !important; }
       <div class="dateline" id="dateline">Loading date…</div>
     </div>
     <div class="tools">
+      <button class="iconbtn" id="jumpDecBtn" title="Jump to Dec 2026" style="font-weight:800;color:var(--warn)">🗓️</button>
       <button class="iconbtn" id="expandBtn" title="Expand All">⬇️</button>
       <button class="iconbtn" id="collapseBtn" title="Collapse All">⬆️</button>
       <button class="iconbtn" id="helpBtn" title="Help">❓</button>
@@ -287,7 +288,7 @@ body.print-checklist-mode #printTimesheet { display: none !important; }
   <!-- FOOTER -->
   <div class="footer">
     <div class="crafted">✨ Crafted by dzul art ✨</div>
-    <div class="no-print">Masjid Al-Khair · v3.4 · 2km walk daily 💪</div>
+    <div class="no-print">Masjid Al-Khair · v3.5 · 2km walk daily 💪</div>
   </div>
 
 </div>
@@ -345,6 +346,7 @@ body.print-checklist-mode #printTimesheet { display: none !important; }
     <h3>❓ How to use <button onclick="closeModal('helpModal')">×</button></h3>
     <ul>
       <li><strong>Week Navigation:</strong> Use ⬅️ and ➡️ to view past or future weeks. Click "This Week" to snap back.</li>
+      <li><strong>Jump to Dec 2026:</strong> Click 🗓️ to jump directly to the start of December 2026.</li>
       <li><strong>Shift Timer:</strong> Shows shift progress. <span style="color:var(--accent2)">Green</span> means work day. <span style="color:var(--warn)">Orange</span> means OFF day.</li>
       <li><strong>Budget Tracker:</strong> Tap the 💰 icon to log your bills. Add custom items if you need more.</li>
       <li><strong>Print A:</strong> Checklist. <strong>Print B:</strong> Timesheet (for Mosque). <strong>Print C:</strong> Personal Expenses.</li>
@@ -501,47 +503,27 @@ let state = {
    ADD CUSTOM WORKED DAYS (Dec 2026)
    ========================================================= */
 (function addCustomWorkedDays() {
-  // Helper to format date as YYYY-MM-DD
   const fmt = (y, m, d) => `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
 
   // Thu, 3 Dec 2026: 8AM–5PM
   state.schedule[fmt(2026,12,3)] = {
-    work: true,
-    start: "08:00",
-    end: "17:00",
-    rate1: 12,
-    rate2: 10
+    work: true, start: "08:00", end: "17:00", rate1: 12, rate2: 10
   };
 
   // Fri, 4 Dec 2026: 9AM–4PM
   state.schedule[fmt(2026,12,4)] = {
-    work: true,
-    start: "09:00",
-    end: "16:00",
-    rate1: 12,
-    rate2: 10
+    work: true, start: "09:00", end: "16:00", rate1: 12, rate2: 10
   };
 
   // Sun, 6 Dec 2026: 5PM–3.30AM (overnight)
   state.schedule[fmt(2026,12,6)] = {
-    work: true,
-    start: "17:00",
-    end: "03:30",
-    rate1: 12,
-    rate2: 10
+    work: true, start: "17:00", end: "03:30", rate1: 12, rate2: 10
   };
 
   // Thu, 10 Dec 2026: 8AM–3PM (Inventory)
   state.schedule[fmt(2026,12,10)] = {
-    work: true,
-    start: "08:00",
-    end: "15:00",
-    rate1: 12,
-    rate2: 10
+    work: true, start: "08:00", end: "15:00", rate1: 12, rate2: 10
   };
-
-  // Mark these as custom so they always override template/defaults
-  // We store them in schedule object; getDayObj checks schedule first.
 })();
 
 let currentWeekOffset = 0; 
@@ -740,11 +722,7 @@ function getDayObj(date) {
   if (dTime >= startWeekTime && dTime <= endWeekTime) {
     const isWork = (date.getDay() === 0); 
     return {
-      work: isWork,
-      start: "04:30",
-      end: "09:00",
-      rate1: 12,
-      rate2: 10
+      work: isWork, start: "04:30", end: "09:00", rate1: 12, rate2: 10
     };
   }
   
@@ -752,21 +730,13 @@ function getDayObj(date) {
     const dayIndex = date.getDay(); 
     const template = state.weeklyTemplate[dayIndex];
     return {
-      work: template.work,
-      start: template.start,
-      end: template.end,
-      rate1: template.rate1,
-      rate2: template.rate2
+      work: template.work, start: template.start, end: template.end, rate1: template.rate1, rate2: template.rate2
     };
   }
   
   const defaultWorkDays = [0, 2, 4, 6]; 
   return {
-    work: defaultWorkDays.includes(date.getDay()),
-    start: "04:30",
-    end: "09:00",
-    rate1: 12,
-    rate2: 10
+    work: defaultWorkDays.includes(date.getDay()), start: "04:30", end: "09:00", rate1: 12, rate2: 10
   };
 }
 
@@ -839,28 +809,40 @@ function renderWorkSchedule(){
 }
 
 function changeWeek(dir) {
-  const newOffset = currentWeekOffset + dir;
-  
-  const today = new Date();
-  const currentDayOfWeek = today.getDay(); 
-  const distanceToMonday = (currentDayOfWeek === 0 ? 6 : currentDayOfWeek - 1);
-  const mondayOfThisWeek = new Date(today);
-  mondayOfThisWeek.setDate(today.getDate() - distanceToMonday + (newOffset * 7));
-  
-  const startTime = new Date(2026, 11, 7).getTime();
-  if (mondayOfThisWeek.getTime() < startTime) {
-    return; 
-  }
-  
-  currentWeekOffset = newOffset;
+  currentWeekOffset += dir;
   renderWorkSchedule();
 }
 function resetToCurrentWeek() {
   currentWeekOffset = 0;
   renderWorkSchedule();
 }
+function jumpToDec2026() {
+  const today = new Date();
+  // 1 Dec 2026 is the target
+  const target = new Date(2026, 11, 1);
+  
+  // Find the Monday of the week containing 1 Dec 2026
+  const targetDay = target.getDay();
+  const distanceToMonday = (targetDay === 0 ? 6 : targetDay - 1);
+  const targetMonday = new Date(target);
+  targetMonday.setDate(target.getDate() - distanceToMonday);
+  
+  // Find the Monday of the current real week
+  const currentDay = today.getDay();
+  const currDistanceToMonday = (currentDay === 0 ? 6 : currentDay - 1);
+  const currentMonday = new Date(today);
+  currentMonday.setDate(today.getDate() - currDistanceToMonday);
+  
+  // Calculate difference in weeks
+  const diffMs = targetMonday - currentMonday;
+  const diffWeeks = Math.round(diffMs / (7 * 24 * 60 * 60 * 1000));
+  
+  currentWeekOffset = diffWeeks;
+  renderWorkSchedule();
+}
 window.changeWeek = changeWeek;
 window.resetToCurrentWeek = resetToCurrentWeek;
+window.jumpToDec2026 = jumpToDec2026;
 
 /* =========================================================
    EDIT SHIFT MODAL
@@ -930,11 +912,7 @@ function saveShift() {
   dayObj.rate2 = parseFloat(document.getElementById('shiftRate2').value) || 10;
   
   state.schedule[currentEditDate] = {
-    work: dayObj.work,
-    start: dayObj.start,
-    end: dayObj.end,
-    rate1: dayObj.rate1,
-    rate2: dayObj.rate2
+    work: dayObj.work, start: dayObj.start, end: dayObj.end, rate1: dayObj.rate1, rate2: dayObj.rate2
   };
   
   save();
@@ -955,11 +933,7 @@ function toggleDayOff() {
   dayObj.work = !dayObj.work;
   
   state.schedule[currentEditDate] = {
-    work: dayObj.work,
-    start: dayObj.start,
-    end: dayObj.end,
-    rate1: dayObj.rate1,
-    rate2: dayObj.rate2
+    work: dayObj.work, start: dayObj.start, end: dayObj.end, rate1: dayObj.rate1, rate2: dayObj.rate2
   };
   
   save();
@@ -1004,7 +978,6 @@ function renderBudgetInputs() {
     container.appendChild(div);
   });
   
-  // Add event listeners for live calculation
   container.querySelectorAll('.b-amount').forEach(inp => {
     inp.addEventListener('input', updateBudgetTotal);
   });
@@ -1038,8 +1011,6 @@ function saveBudget() {
     const name = div.querySelector('.b-name').value;
     const amount = parseFloat(div.querySelector('.b-amount').value) || 0;
     const note = div.querySelector('.b-note').value;
-    
-    // Keep the original ID if possible, or generate new
     const oldId = state.budget[index] ? state.budget[index].id : 'b_' + Date.now() + index;
     newBudget.push({ id: oldId, name, amount, note });
   });
@@ -1263,6 +1234,7 @@ document.getElementById('themeBtn').addEventListener('click', ()=>{
   document.body.dataset.theme = state.theme;
   save();
 });
+document.getElementById('jumpDecBtn').addEventListener('click', jumpToDec2026);
 
 /* =========================================================
    NOTES & TASKS
