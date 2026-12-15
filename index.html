@@ -94,10 +94,11 @@ body{
   box-shadow:0 2px 8px var(--shadow);
   transition: border-color 0.3s;
 }
-.progress-row{display:flex;align-items:center;gap:12px;width:100%}
-.progress-bar-bg{background:rgba(255,255,255,.08);height:10px;flex:1;border-radius:20px;overflow:hidden}
+.progress-row{display:flex;align-items:center;gap:10px;width:100%;flex-wrap:wrap}
+.progress-bar-bg{background:rgba(255,255,255,.08);height:10px;flex:1;min-width:110px;border-radius:20px;overflow:hidden}
 .progress-fill{height:10px;width:0%;transition:width .25s, background .3s}
-.progress-text{font-weight:800;min-width:42px;text-align:right;font-size:.92rem;transition: color 0.3s;font-variant-numeric:tabular-nums;white-space:nowrap}
+.progress-text{font-weight:800;text-align:right;font-size:.88rem;transition: color 0.3s;font-variant-numeric:tabular-nums;white-space:nowrap}
+.progress-cd{color:var(--warn);font-weight:700;font-size:.82rem}
 .progress-label{font-size:.8rem;color:var(--muted);white-space:nowrap}
 
 /* Work Day Colors */
@@ -346,7 +347,7 @@ body.print-checklist-mode #printTimesheet { display: none !important; }
   <!-- FOOTER -->
   <div class="footer">
     <div class="crafted">✨ Crafted by dzul art ✨</div>
-    <div class="no-print">Masjid Al-Khair · v3.8 · 2km walk daily 💪</div>
+    <div class="no-print">Masjid Al-Khair · v3.9 · 2km walk daily 💪</div>
   </div>
 
 </div>
@@ -425,7 +426,7 @@ body.print-checklist-mode #printTimesheet { display: none !important; }
     <ul>
       <li><strong>Week Navigation:</strong> Use ⬅️ and ➡️ to view past or future weeks. Click "This Week" to snap back.</li>
       <li><strong>Jump to Dec 2026:</strong> Click 🗓️ to jump directly to the start of December 2026.</li>
-      <li><strong>Shift Timer:</strong> Shows shift progress (including separate percentages for split shifts). <span style="color:var(--accent2)">Green</span> means work day. <span style="color:var(--warn)">Orange</span> means OFF day.</li>
+      <li><strong>Shift Timer:</strong> Shows shift progress and live countdown for each shift part. <span style="color:var(--accent2)">Green</span> means work day. <span style="color:var(--warn)">Orange</span> means OFF day.</li>
       <li><strong>Budget Tracker:</strong> Tap the 💰 icon to log your bills. Add custom items if you need more.</li>
       <li><strong>Print A:</strong> Checklist. <strong>Print B:</strong> Timesheet (for Mosque). <strong>Print C:</strong> Personal Expenses.</li>
     </ul>
@@ -779,27 +780,52 @@ function renderPrayerGrid(){
   }).join('');
 }
 
-function calcShiftProgressPct(shift, nowMin) {
-  if (!shift || !shift.start || !shift.end) return 0;
+function formatSecHMS(totalSec) {
+  const s = Math.max(0, Math.floor(totalSec));
+  const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
+}
+
+function getShiftStatusInfo(shift, nowSec) {
+  if (!shift || !shift.start || !shift.end) {
+    return { pct: 0, state: 'before', cdStr: '' };
+  }
   const [sh, sm] = shift.start.split(':').map(Number);
   const [eh, em] = shift.end.split(':').map(Number);
-  if ([sh, sm, eh, em].some(Number.isNaN)) return 0;
-
-  let startMin = sh * 60 + sm;
-  let endMin = eh * 60 + em;
-  if (endMin <= startMin) endMin += 24 * 60;
-
-  // Handle overnight shifts when current time is past midnight
-  let cur = nowMin;
-  if (startMin >= 12 * 60 && nowMin < startMin - 6 * 60) {
-    cur += 24 * 60;
+  if ([sh, sm, eh, em].some(Number.isNaN)) {
+    return { pct: 0, state: 'before', cdStr: '' };
   }
 
-  const total = endMin - startMin;
-  if (total <= 0) return 0;
-  if (cur <= startMin) return 0;
-  if (cur >= endMin) return 100;
-  return Math.round(((cur - startMin) / total) * 100);
+  let startSec = (sh * 60 + sm) * 60;
+  let endSec = (eh * 60 + em) * 60;
+  if (endSec <= startSec) endSec += 24 * 3600;
+
+  // Handle overnight shifts when current time is past midnight
+  let cur = nowSec;
+  if (startSec >= 12 * 3600 && nowSec < startSec - 6 * 3600) {
+    cur += 24 * 3600;
+  }
+
+  const total = endSec - startSec;
+  if (total <= 0) return { pct: 0, state: 'before', cdStr: '' };
+
+  if (cur < startSec) {
+    return {
+      pct: 0,
+      state: 'before',
+      cdStr: `Starts in ${formatSecHMS(startSec - cur)}`
+    };
+  }
+  if (cur >= endSec) {
+    return { pct: 100, state: 'done', cdStr: '' };
+  }
+  return {
+    pct: Math.round(((cur - startSec) / total) * 100),
+    state: 'active',
+    cdStr: `${formatSecHMS(endSec - cur)} left`
+  };
 }
 
 function updateShiftTimer() {
@@ -814,7 +840,7 @@ function updateShiftTimer() {
     card.className = 'progress-card no-print off-day';
   }
 
-  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
   const shifts = (todayObj.work && Array.isArray(todayObj.shifts) && todayObj.shifts.length)
     ? todayObj.shifts
     : [{ start: '04:30', end: '09:00' }];
@@ -822,29 +848,42 @@ function updateShiftTimer() {
   const isSplit = todayObj.work && shifts.length > 1;
 
   if (!isSplit) {
-    const pct = todayObj.work ? calcShiftProgressPct(shifts[0], nowMin) : 0;
-    const stretchTag = (todayObj.work && pct >= 50 && pct < 100) ? ' • Home Stretch! 💪' : '';
+    if (!todayObj.work) {
+      card.innerHTML = `
+        <div class="progress-row">
+          <div class="progress-label">Shift Timer</div>
+          <div class="progress-bar-bg"><div class="progress-fill" style="width:0%"></div></div>
+          <div class="progress-text">0%</div>
+        </div>
+      `;
+      return;
+    }
+    const info = getShiftStatusInfo(shifts[0], nowSec);
+    const cdPart = info.cdStr ? ` <span class="progress-cd">· ${info.cdStr}</span>` : '';
+    const stretchTag = (info.state === 'active' && info.pct >= 50) ? ' • Home Stretch! 💪' : (info.state === 'done' ? ' ✓' : '');
     card.innerHTML = `
       <div class="progress-row">
-        <div class="progress-label">Shift Timer</div>
-        <div class="progress-bar-bg"><div class="progress-fill" style="width:${pct}%"></div></div>
-        <div class="progress-text">${pct}%${stretchTag}</div>
+        <div class="progress-label">Shift Timer (${shifts[0].start} – ${shifts[0].end})</div>
+        <div class="progress-bar-bg"><div class="progress-fill" style="width:${info.pct}%"></div></div>
+        <div class="progress-text">${info.pct}%${cdPart}${stretchTag}</div>
       </div>
     `;
     return;
   }
 
-  const partLabels = ['Part 1', 'Part 2', 'Part 3'];
   card.innerHTML = shifts.map((shift, idx) => {
-    const pct = calcShiftProgressPct(shift, nowMin);
-    const labelText = `${partLabels[idx] || `Shift ${idx + 1}`} (${shift.start} – ${shift.end})`;
+    const info = getShiftStatusInfo(shift, nowSec);
+    const labelText = `Part ${idx + 1} (${shift.start} – ${shift.end})`;
     const isFinalPart = idx === shifts.length - 1;
-    const stretchTag = (isFinalPart && pct >= 50 && pct < 100) ? ' • Home Stretch! 💪' : (pct === 100 ? ' ✓' : '');
+    const cdPart = info.cdStr ? ` <span class="progress-cd">· ${info.cdStr}</span>` : '';
+    const stretchTag = (isFinalPart && info.state === 'active' && info.pct >= 50)
+      ? ' • Home Stretch! 💪'
+      : (info.state === 'done' ? ' ✓' : '');
     return `
       <div class="progress-row">
         <div class="progress-label">${labelText}</div>
-        <div class="progress-bar-bg"><div class="progress-fill" style="width:${pct}%"></div></div>
-        <div class="progress-text">${pct}%${stretchTag}</div>
+        <div class="progress-bar-bg"><div class="progress-fill" style="width:${info.pct}%"></div></div>
+        <div class="progress-text">${info.pct}%${cdPart}${stretchTag}</div>
       </div>
     `;
   }).join('');
@@ -1698,6 +1737,7 @@ function init(){
 }
 init();
 
+let lastTimerSec = -1;
 setInterval(() => {
   const now = new Date();
   const next = getNextPrayer(now);
@@ -1709,6 +1749,11 @@ setInterval(() => {
     const diffMsOnly = String(diffMs % 1000).padStart(3,'0').substring(0,2);
     const el = document.querySelector('.dateline .countdown');
     if(el) el.textContent = `(${diffH}:${diffM}:${diffS}:${diffMsOnly})`;
+  }
+  const curSec = now.getSeconds();
+  if (curSec !== lastTimerSec) {
+    lastTimerSec = curSec;
+    updateShiftTimer();
   }
 }, 50);
 
