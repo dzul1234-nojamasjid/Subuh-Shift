@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f3b2c">
+<title>Subuh Duty · Masjid Al-Khair</title>
+<link rel="manifest" id="manifestLink">
+<style>
+:root{
+  --bg:#0b1a13; --card:#102a1f; --card2:#143326; --border:#1e4a36;
+  --text:#e6f0ea; --muted:#8fae9c; --accent:#1e7b5c; --accent2:#2ea77a;
+  --danger:#ef4444; --warn:#fbbf24; --shadow:rgba(0,0,0,.35);
+}
+[data-theme="blue"]{
+  --bg:#0a1524; --card:#0f2238; --card2:#132b45; --border:#1d3f60;
+  --text:#e6eef7; --muted:#8ea9c7; --accent:#1f6feb; --accent2:#3b8bff;
+  --danger:#ef4444; --warn:#fbbf24; --shadow:rgba(0,0,0,.4);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  background:var(--bg); color:var(--text); line-height:1.5;
+  padding:14px 12px 60px; min-height:100vh;
+  -webkit-tap-highlight-color:transparent;
+  transition:background .3s,color .3s;
+}
+.wrap{max-width:850px;margin:0 auto}
+/* ---------- Header ---------- */
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.title h1{font-size:1.4rem;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.title h1 .badge{background:var(--accent);color:#fff;font-size:.7rem;padding:3px 9px;border-radius:30px;font-weight:600}
+.dateline{margin-top:4px;font-size:.85rem;color:var(--muted)}
+.dateline strong{color:var(--accent2)}
+.dateline .countdown{color:var(--warn);font-weight:700;margin-left:6px;font-variant-numeric: tabular-nums;}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.iconbtn{
+  background:var(--card);border:1px solid var(--border);color:var(--text);
+  height:40px;border-radius:12px;cursor:pointer;font-size:1.1rem;
+  display:inline-flex;align-items:center;justify-content:center;transition:.15s;
+  padding: 0 12px;
+}
+.iconbtn:active{transform:scale(.94)}
+.iconbtn:hover{background:var(--card2)}
+/* ---------- Week Navigation ---------- */
+.week-nav {
+  display:flex; justify-content:space-between; align-items:center; 
+  background:var(--card); border:1px solid var(--border); border-radius:12px;
+  margin-bottom:8px; padding:4px; box-shadow:0 2px 8px var(--shadow);
+}
+.week-nav button {
+  background:var(--card2); border:1px solid var(--border); color:var(--text);
+  padding:6px 16px; border-radius:8px; cursor:pointer; font-weight:800; font-size:1rem;
+}
+.week-nav button:active { transform:scale(0.95); }
+.week-nav button:disabled { opacity: 0.3; cursor: not-allowed; }
+.week-nav .title {
+  font-size:.85rem; font-weight:700; color:var(--accent2); cursor:pointer; text-align:center; flex:1;
+}
+/* ---------- Work Schedule ---------- */
+.work-row {
+  display:flex; gap:6px; margin-bottom:14px; overflow-x:auto; padding-bottom:4px;
+}
+.work-day {
+  flex:1; min-width:80px; text-align:center; background:var(--card);
+  border:1px solid var(--border); border-radius:12px; padding:8px 4px;
+  cursor:pointer; transition: 0.2s;
+}
+.work-day:active { transform: scale(0.96); }
+.work-day.today { border-color:var(--accent2); box-shadow:0 0 0 1px var(--accent2); }
+.work-day .dname { font-size:.7rem; color:var(--muted); font-weight:700;}
+.work-day .dtime { font-size:.65rem; color:var(--muted); margin-top:2px; line-height:1.3;}
+.work-day .status { font-size:.75rem; font-weight:900; margin-top:4px;}
+.work-day .status.on { color: var(--accent2); }
+.work-day .status.off { color: var(--danger); }
+/* ---------- Prayer strip ---------- */
+.prayer-strip{
+  background:linear-gradient(135deg,var(--card),var(--card2));
+  border:1px solid var(--border);border-radius:18px;padding:12px 14px;
+  margin-bottom:14px;box-shadow:0 4px 14px var(--shadow);
+}
+.prayer-strip .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.prayer-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;text-align:center}
+.prayer-grid .p{padding:8px 2px;border-radius:10px;background:rgba(255,255,255,.03);opacity:0.5;transition:.3s}
+.prayer-grid .p.passed { opacity:0.25; }
+.prayer-grid .p.next{background:var(--accent);color:#fff;opacity:1;box-shadow:0 0 10px rgba(46,167,122,0.4)}
+.prayer-grid .p .n{font-size:.68rem;color:var(--muted);margin-bottom:2px;font-weight:600}
+.prayer-grid .p.next .n{color:#e6f0ea}
+.prayer-grid .p .t{font-size:.85rem;font-weight:700}
+/* ---------- Shift Progress ---------- */
+.progress-card{
+  background:var(--card);border:1px solid var(--border);border-radius:18px;
+  padding:12px 16px;margin-bottom:14px;display:flex;align-items:center;gap:12px;
+  box-shadow:0 2px 8px var(--shadow);
+  transition: border-color 0.3s;
+}
+.progress-bar-bg{background:rgba(255,255,255,.08);height:10px;flex:1;border-radius:20px;overflow:hidden}
+.progress-fill{height:10px;width:0%;transition:width .25s, background .3s}
+.progress-text{font-weight:800;min-width:42px;text-align:right;font-size:.95rem;transition: color 0.3s;}
+.progress-label{font-size:.8rem;color:var(--muted)}
+
+/* Work Day Colors */
+.progress-card.work-day { border-color: var(--accent2); }
+.progress-card.work-day .progress-fill { background: linear-gradient(90deg,var(--accent),var(--accent2)); }
+.progress-card.work-day .progress-text { color: var(--accent2); }
+
+/* Off Day Colors */
+.progress-card.off-day { border-color: var(--warn); }
+.progress-card.off-day .progress-fill { background: var(--warn); }
+.progress-card.off-day .progress-text { color: var(--warn); }
+
+/* ---------- Sections ---------- */
+.section{background:var(--card);border:1px solid var(--border);border-radius:18px;margin-bottom:12px;overflow:hidden;box-shadow:0 2px 8px var(--shadow)}
+.section-header{padding:14px 16px;background:var(--card2);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none;gap:8px}
+.section-header h2{font-size:1rem;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.time-badge{font-size:.65rem;background:var(--accent);color:#fff;padding:2px 8px;border-radius:30px;font-weight:600;letter-spacing:.02em}
+.toggle-icon{color:var(--muted);transition:transform .2s;font-size:.85rem}
+.section.collapsed .toggle-icon{transform:rotate(-90deg)}
+.section-body{padding:8px 14px 14px}
+.section.collapsed .section-body{display:none}
+/* ---------- Checklist item ---------- */
+.check-item{display:flex;align-items:flex-start;gap:10px;padding:10px 4px;border-bottom:1px solid var(--border);transition:.1s}
+.check-item:last-child{border-bottom:none}
+.check-item input[type="checkbox"]{width:22px;height:22px;accent-color:var(--accent2);margin-top:2px;flex-shrink:0;cursor:pointer}
+.check-item .item-text{flex:1;font-size:.9rem;word-break:break-word}
+.check-item.done .item-text{text-decoration:line-through;color:var(--muted)}
+.item-actions{display:flex;gap:4px;flex-shrink:0}
+.item-actions button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:.85rem;padding:2px 4px;border-radius:6px}
+.item-actions button:hover{color:var(--accent2);background:rgba(255,255,255,.05)}
+.item-actions button.del:hover{color:var(--danger)}
+/* ---------- Notes ---------- */
+.notes-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px;margin-top:14px;box-shadow:0 2px 8px var(--shadow)}
+.notes-card h3{font-size:.95rem;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.notes-card textarea{
+  width:100%;min-height:90px;background:var(--card2);border:1px solid var(--border);
+  color:var(--text);border-radius:12px;padding:10px 12px;font-family:inherit;font-size:.9rem;resize:vertical;
+}
+.notes-card textarea:focus{outline:2px solid var(--accent2);border-color:transparent}
+/* ---------- Footer ---------- */
+.footer{margin-top:22px;text-align:center;font-size:.78rem;color:var(--muted);display:flex;flex-direction:column;gap:4px;align-items:center}
+.footer .crafted{font-weight:600;color:var(--accent2);letter-spacing:.03em}
+/* ---------- Modal ---------- */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px;z-index:1000}
+.modal.open{display:flex}
+.modal-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:20px;max-width:520px;width:100%;max-height:88vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.modal-card h3{font-size:1.1rem;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.modal-card h3 button{background:none;border:none;color:var(--muted);font-size:1.3rem;cursor:pointer}
+.modal-card p{font-size:.9rem;margin-bottom:10px;color:var(--muted)}
+.modal-card ul{padding-left:18px;font-size:.88rem;color:var(--text);margin-bottom:10px}
+.modal-card li{margin-bottom:6px}
+.modal-card input[type="text"],.modal-card input[type="time"],.modal-card input[type="file"],.modal-card input[type="number"]{
+  width:100%;background:var(--card2);border:1px solid var(--border);color:var(--text);
+  padding:10px 12px;border-radius:12px;font-family:inherit;font-size:.9rem;margin-bottom:10px;
+}
+.modal-card .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{
+  background:var(--accent);color:#fff;border:none;padding:10px 16px;border-radius:12px;
+  font-family:inherit;font-size:.88rem;font-weight:600;cursor:pointer;transition:.15s;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+}
+.btn:active{transform:scale(.96)}
+.btn.alt{background:var(--card2);color:var(--text);border:1px solid var(--border)}
+.btn.danger{background:var(--danger)}
+
+/* Status Grid Buttons in Modal */
+.status-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.status-btn {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 12px 8px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.status-btn:active { transform: scale(0.96); }
+.status-btn.work { border-color: var(--accent2); color: var(--accent2); }
+.status-btn.work.active { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+.status-btn.off { border-color: var(--danger); color: var(--danger); }
+.status-btn.off.active { background: var(--danger); color: #fff; border-color: var(--danger); }
+.status-btn small { font-size: 0.65rem; font-weight: 400; opacity: 0.8; }
+
+/* Shift Blocks inside Modal */
+.shift-block {
+  background: rgba(0,0,0,0.15);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 10px;
+  position: relative;
+}
+.shift-block .remove-shift {
+  position: absolute;
+  top: -8px; right: -8px;
+  background: var(--danger);
+  color: #fff;
+  border: none;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* ---------- QR ---------- */
+.qr-box{text-align:center;padding:10px;background:#fff;border-radius:14px;display:inline-block;margin:8px auto}
+.qr-box img{display:block;width:200px;height:200px}
+
+/* ---------- Print Styles ---------- */
+@media print{
+  body{background:#fff;color:#000;padding:0;font-size:11px}
+  .no-print, .tools, .work-row, .week-nav, .prayer-strip, .progress-card, .item-actions, .notes-card, .btn, .dateline .countdown{display:none!important}
+  .wrap{max-width:100%; margin:0;}
+  .print-header { display:block!important; margin-bottom: 20px; border-top: 2px solid #000; padding-top:10px; }
+  .print-header h1 { font-size: 20px; margin-bottom: 4px;}
+  .print-header .details { display:flex; justify-content:space-between; font-size:12px;}
+  
+  .section{break-inside:avoid;border:none;box-shadow:none;margin-bottom:10px;background:#fff;color:#000}
+  .section-header{background:#f0f0f0;color:#000;padding:6px 10px;border-bottom:1px solid #ccc}
+  .section-body{padding:4px 10px 8px; display:block!important;}
+  .section.collapsed .section-body{display:block!important;}
+  
+  .check-item{padding:3px 0;border-bottom:1px dotted #eee}
+  .check-item .item-text{font-size:10px}
+  .check-item input[type="checkbox"]{width:12px;height:12px}
+  
+  .print-timesheet { display:block!important; margin-top:20px; border-top:2px solid #000; padding-top:10px;}
+  .print-timesheet table { width:100%; border-collapse:collapse; font-size:11px; margin-bottom:20px;}
+  .print-timesheet th, .print-timesheet td { border:1px solid #999; padding:6px; text-align:left;}
+  .print-timesheet th { background:#eee;}
+  .print-timesheet h3 { margin-bottom: 10px; }
+  .print-timesheet tr { break-inside: avoid; }
+  
+  .footer .crafted { color:#000; font-weight:normal; font-size:9px;}
+  @page{margin:12mm}
+}
+
+/* Hide print sections by default on screen */
+.print-header, .print-timesheet { display:none; }
+
+/* Modifier for Print B (Hide checklist and budget) */
+body.print-timesheet-mode #checklistContainer { display: none !important; }
+body.print-timesheet-mode .print-timesheet { display: block !important; }
+body.print-timesheet-mode #budgetPrintSection { display: none !important; }
+
+/* Modifier for Print C (Hide checklist and timesheet) */
+body.print-budget-mode #checklistContainer { display: none !important; }
+body.print-budget-mode .print-timesheet { display: block !important; }
+body.print-budget-mode #timesheetPrintSection { display: none !important; }
+
+/* Modifier for Print A (Hide timesheet entirely) */
+body.print-checklist-mode #printTimesheet { display: none !important; }
+</style>
+</head>
+<body data-theme="green">
+<div class="wrap">
+
+  <!-- PRINT ONLY HEADER -->
+  <div class="print-header">
+    <h1>Subuh Duty – Masjid Al-Khair</h1>
+    <div class="details">
+      <span><strong>Name:</strong> Dzul</span>
+      <span><strong>Month:</strong> <span id="printMonth"></span></span>
+      <span><strong>Date Printed:</strong> <span id="printDate"></span></span>
+    </div>
+  </div>
+
+  <!-- TOP BAR -->
+  <div class="topbar no-print">
+    <div class="title">
+      <h1>🌙 Subuh Duty <span class="badge">Al-Khair</span></h1>
+      <div class="dateline" id="dateline">Loading date…</div>
+    </div>
+    <div class="tools">
+      <button class="iconbtn" id="jumpDecBtn" title="Jump to Dec 2026" style="font-weight:800;color:var(--warn)">🗓️</button>
+      <button class="iconbtn" id="expandBtn" title="Expand All">⬇️</button>
+      <button class="iconbtn" id="collapseBtn" title="Collapse All">⬆️</button>
+      <button class="iconbtn" id="helpBtn" title="Help">❓</button>
+      <button class="iconbtn" id="themeBtn" title="Toggle theme">🎨</button>
+      <button class="iconbtn" id="budgetBtn" title="Budget Tracker">💰</button>
+      <button class="iconbtn" id="shareBtn" title="Share / QR" style="font-weight:900;font-size:1rem;letter-spacing:-.5px">QR</button>
+      <button class="iconbtn" id="backupBtn" title="Backup / Restore">💾</button>
+      <button class="iconbtn" id="printABtn" title="Print Checklist" style="font-weight:800;color:var(--warn)">🖨️ A</button>
+      <button class="iconbtn" id="printBBtn" title="Print Timesheet" style="font-weight:800;color:var(--warn)">🖨️ B</button>
+      <button class="iconbtn" id="printCBtn" title="Print Expenses" style="font-weight:800;color:var(--warn)">🖨️ C</button>
+    </div>
+  </div>
+
+  <!-- WEEK NAVIGATION & SCHEDULE -->
+  <div class="no-print">
+    <div class="week-nav">
+      <button onclick="changeWeek(-1)" id="btnPrevWeek">⬅️</button>
+      <div class="title" onclick="resetToCurrentWeek()" id="weekTitle">This Week</div>
+      <button onclick="changeWeek(1)">➡️</button>
+    </div>
+    <div class="work-row" id="workSchedule"></div>
+  </div>
+
+  <!-- PRAYER STRIP -->
+  <div class="prayer-strip no-print">
+    <div class="head">
+      <span>🕌 Today's Prayer Times</span>
+      <button class="iconbtn" style="height:26px;font-size:.75rem" id="editPrayerBtn" title="Edit times">✏️</button>
+    </div>
+    <div class="prayer-grid" id="prayerGrid"></div>
+  </div>
+
+  <!-- SHIFT PROGRESS -->
+  <div class="progress-card no-print" id="shiftTimerCard">
+    <div class="progress-label">Shift Timer</div>
+    <div class="progress-bar-bg"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-text" id="progressText">0%</div>
+  </div>
+
+  <!-- CHECKLIST -->
+  <div id="checklistContainer"></div>
+
+  <!-- PRINT ONLY TIMESHEET & BUDGET -->
+  <div class="print-timesheet" id="printTimesheet">
+    <div id="timesheetPrintSection"></div>
+    <div id="budgetPrintSection"></div>
+  </div>
+
+  <!-- NOTES -->
+  <div class="notes-card no-print">
+    <h3>📝 Notes / Remarks</h3>
+    <textarea id="notesBox" placeholder="Write anything: defects, handover notes, incidents… (auto-saved)"></textarea>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <div class="crafted">✨ Crafted by dzul art ✨</div>
+    <div class="no-print">Masjid Al-Khair · v3.8 · 2km walk daily 💪</div>
+  </div>
+
+</div>
+
+<!-- ===== MODAL: EDIT SHIFT ===== -->
+<div class="modal" id="shiftModal">
+  <div class="modal-card">
+    <h3 id="shiftModalTitle">✏️ Edit Shift <button onclick="closeModal('shiftModal')">×</button></h3>
+    <p style="font-size:.8rem;margin-bottom:12px">Update your daily times and rates. This automatically calculates your pay.</p>
+    
+    <!-- Container for shifts -->
+    <div id="shiftsContainer"></div>
+    
+    <button class="btn alt" onclick="addShiftRow()" id="btnAddShift" style="width:100%; margin-bottom:12px; font-size:.85rem;">+ Add 2nd Shift</button>
+
+    <label style="font-size:.8rem">Rate before 7:00 AM ($)</label>
+    <input type="number" id="shiftRate1" step="0.50">
+    <label style="font-size:.8rem">Rate after 7:00 AM ($)</label>
+    <input type="number" id="shiftRate2" step="0.50">
+
+    <div id="shiftEarnings" style="margin-top:10px;font-weight:800;color:var(--accent2);font-size:1.1rem;text-align:center;"></div>
+    
+    <!-- 4 Status Options Grid -->
+    <div style="margin-top:16px; border-top:1px solid var(--border); padding-top:12px;">
+      <label style="font-size:.8rem;color:var(--muted);margin-bottom:8px;display:block;">Shift Status Override</label>
+      <div class="status-grid">
+        <button class="status-btn work" onclick="setShiftStatus('work', false)" id="btnWorkDay">
+          ✅ Work <small>(This Day)</small>
+        </button>
+        <button class="status-btn off" onclick="setShiftStatus('off', false)" id="btnOffDay">
+          ❌ Off <small>(This Day)</small>
+        </button>
+        <button class="status-btn work" onclick="setShiftStatus('work', true)" id="btnPermWork">
+          🔁 Permanent Work <small>(Every this day)</small>
+        </button>
+        <button class="status-btn off" onclick="setShiftStatus('off', true)" id="btnPermOff">
+          🔁 Permanent Off <small>(Every this day)</small>
+        </button>
+      </div>
+    </div>
+
+    <div class="actions" style="justify-content: space-between; margin-top: 20px; gap: 8px;">
+      <button class="btn alt" onclick="clearOverride()" id="btnClearOverride" style="flex: 1; display:none; font-size:0.75rem; padding: 10px 4px; border-color:var(--warn); color:var(--warn);">↺ Reset to Default</button>
+      <button class="btn" onclick="saveShift()" style="flex: 2;">💾 Save Changes</button>
+    </div>
+    <div class="actions" style="margin-top: 10px;">
+      <button class="btn danger" onclick="closeModal('shiftModal')" style="width: 100%;">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL: BUDGET TRACKER ===== -->
+<div class="modal" id="budgetModal">
+  <div class="modal-card">
+    <h3>💰 Monthly Budget Tracker <button onclick="closeModal('budgetModal')">×</button></h3>
+    <p style="font-size:.8rem;margin-bottom:12px">Enter your estimated expenses. Tap + to add, 🗑️ to remove.</p>
+    
+    <div id="budgetListContainer"></div>
+    
+    <div style="margin-top: 15px; display:flex; gap:8px;">
+      <button class="btn alt" onclick="addBudgetItem()" style="flex:1;">+ Add Expense</button>
+    </div>
+
+    <div id="budgetTotal" style="margin-top:15px;font-weight:800;color:var(--danger);font-size:1.1rem;text-align:center;"></div>
+    
+    <div class="actions" style="margin-top: 20px;">
+      <button class="btn" onclick="saveBudget()" style="width: 100%;">💾 Save & Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL: HELP ===== -->
+<div class="modal" id="helpModal">
+  <div class="modal-card">
+    <h3>❓ How to use <button onclick="closeModal('helpModal')">×</button></h3>
+    <ul>
+      <li><strong>Week Navigation:</strong> Use ⬅️ and ➡️ to view past or future weeks. Click "This Week" to snap back.</li>
+      <li><strong>Jump to Dec 2026:</strong> Click 🗓️ to jump directly to the start of December 2026.</li>
+      <li><strong>Shift Timer:</strong> Shows shift progress. <span style="color:var(--accent2)">Green</span> means work day. <span style="color:var(--warn)">Orange</span> means OFF day.</li>
+      <li><strong>Budget Tracker:</strong> Tap the 💰 icon to log your bills. Add custom items if you need more.</li>
+      <li><strong>Print A:</strong> Checklist. <strong>Print B:</strong> Timesheet (for Mosque). <strong>Print C:</strong> Personal Expenses.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ===== MODAL: SHARE / QR ===== -->
+<div class="modal" id="shareModal">
+  <div class="modal-card">
+    <h3>📱 Share <button onclick="closeModal('shareModal')">×</button></h3>
+    <div style="text-align:center"><div class="qr-box" id="qrBox"></div></div>
+    <p style="text-align:center;font-size:.8rem;margin-top:8px;word-break:break-all" id="shareUrlText"></p>
+    <div class="actions" style="justify-content:center">
+      <button class="btn" onclick="copyLink()">📋 Copy link</button>
+      <button class="btn alt" onclick="nativeShare()">🔗 Share…</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL: BACKUP ===== -->
+<div class="modal" id="backupModal">
+  <div class="modal-card">
+    <h3>💾 Backup / Export <button onclick="closeModal('backupModal')">×</button></h3>
+    <div class="actions">
+      <button class="btn" onclick="downloadJSON()">⬇ JSON (Backup)</button>
+      <button class="btn alt" onclick="downloadCSV()">⬇ CSV (Excel)</button>
+    </div>
+    <p style="margin-top:16px"><strong>Restore from JSON:</strong></p>
+    <input type="file" id="restoreFile" accept=".json">
+    <div class="actions">
+      <button class="btn" onclick="restoreJSON()">⬆ Restore</button>
+    </div>
+    <div class="actions" style="margin-top:16px">
+      <button class="btn danger" onclick="resetAll()">🔄 Reset ALL Data</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL: PRAYER TIMES ===== -->
+<div class="modal" id="prayerModal">
+  <div class="modal-card">
+    <h3>🕌 Prayer Times <button onclick="closeModal('prayerModal')">×</button></h3>
+    <div id="prayerEditFields"></div>
+    <div class="actions">
+      <button class="btn" onclick="savePrayerTimes()">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL: ADD/EDIT TASK ===== -->
+<div class="modal" id="taskModal">
+  <div class="modal-card">
+    <h3 id="taskModalTitle">✏️ Edit task <button onclick="closeModal('taskModal')">×</button></h3>
+    <input type="text" id="taskInput" placeholder="Task description…" maxlength="300">
+    <div class="actions">
+      <button class="btn" id="taskSaveBtn">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   STATE & DEFAULTS
+   ========================================================= */
+const STORAGE = 'subuh_duty_v10';
+const PRAYER_KEYS = ['Subuh','Syuruk','Dzohor','Asar','Maghrib','Isyak'];
+const DEFAULT_PRAYERS = {Subuh:'05:40',Syuruk:'07:00',Dzohor:'13:10',Asar:'16:30',Maghrib:'19:05',Isyak:'20:15'};
+
+const DEFAULT_SECTIONS = [
+  {id:'A', title:'A. Mosque Opening & Prep', time:'4:30 AM', items:[
+    {id:'a1',text:'Switch on all necessary lights and fans in <strong>L1</strong> (Main gate, reception lobby, MPH, lift lobby, corridors, vinyl, prayer hall)'},
+    {id:'a2',text:'Switch on all necessary lights and fans in <strong>L2</strong> (Lift lobby, corridors, vinyl, prayer hall)'}
+  ]},
+  {id:'B', title:'B. Prayer Hall & PMD Area', items:[
+    {id:'b1',text:'Arrange PMD area: Q-poles and carpets properly aligned'},
+    {id:'b2',text:'Rearrange Q-poles on the right side of prayer hall — ensure clear exit path (Dewan Solat)'}
+  ]},
+  {id:'C', title:'C. Toilet Maintenance', items:[
+    {id:'c1',text:'Basic touch-up of <strong>Level 1</strong> toilets — clean, presentable, no odour'},
+    {id:'c2',text:'Basic touch-up of <strong>Level 2</strong> toilets — clean, presentable, no odour'}
+  ]},
+  {id:'D', title:'D. Audio-Visual Check', items:[
+    {id:'d1',text:"Test <strong>Imam's microphone</strong> before Subuh"},
+    {id:'d2',text:"Test <strong>Bilal's microphone</strong> before Subuh"},
+    {id:'d3',text:'Ensure both microphones functioning — report issues to DO/RO'}
+  ]},
+  {id:'E', title:'E. Kuliah Subuh – TV Projection', items:[
+    {id:'e1',text:'Retrieve iPad from Admin Office (Level 2)'},
+    {id:'e2',text:'Unlock iPad with passcode <strong>1234</strong>'},
+    {id:'e3',text:'Select <strong>"Prayer Hall"</strong> → left column <strong>"Mihrab Setting"</strong> → <strong>"TO ALL"</strong>'},
+    {id:'e4',text:"If TV doesn't auto-switch on, use remote to manually power on"},
+    {id:'e5',text:'Verify display works before kuliah begins'}
+  ]},
+  {id:'F', title:'F. Jemaah Relations Duty', items:[
+    {id:'f1',text:'Station yourself in front of <strong>lift lobby</strong>'},
+    {id:'f2',text:'Assist and guide congregants — especially elderly & persons requiring assistance'},
+    {id:'f3',text:'Maintain a welcoming and approachable presence'}
+  ]},
+  {id:'G', title:'G. Cleaning & Vacuuming', time:'after Kuliah Subuh', items:[
+    {id:'g1',text:'Vacuum <strong>Level 1 Prayer Hall</strong>'},
+    {id:'g2',text:'Vacuum <strong>Level 2 Prayer Hall</strong>'},
+    {id:'g3',text:'Vacuum <strong>Level 3 Prayer Hall</strong>'},
+    {id:'g4',text:'Vacuum <strong>Multi-Purpose Hall (MPH)</strong>'},
+    {id:'g5',text:'Ensure prayer halls clean, tidy, ready for next activities'},
+    {id:'g6',text:'Rearrange PMD area: Q-poles & carpets aligned'},
+    {id:'g7',text:'Rearrange Q-poles on right side — safe exit clearance'},
+    {id:'g8',text:'Return all cleaning equipment to designated storage'}
+  ]},
+  {id:'H', title:'H. Kuliah Dhuha – Prayer Hall Setup', items:[
+    {id:'h0',text:'<em>Schedule: Tue/Wed = <strong style="color:#fbbf24">white chairs</strong> in Prayer Hall · Thu = <strong style="color:#fbbf24">white chairs</strong> in MPH · Sat = <strong style="color:#ef4444">chairs with tablet</strong> in Prayer Hall · Other days = as instructed by RO/DO</em>'},
+    {id:'h1',text:"Arrange seating according to today's schedule — ensure area ready before programme"}
+  ]},
+  {id:'I', title:'I. Other Assigned Duties', items:[
+    {id:'i1',text:'Carry out any additional duties assigned by RO / DO'},
+    {id:'i2',text:'Report any defects, incidents, safety concerns or operational issues'},
+    {id:'i3',text:'Ensure all assigned duties completed before end of shift'}
+  ]},
+  {id:'J', title:'J. End of Shift', time:'9:00 AM', items:[
+    {id:'j1',text:'Ensure all assigned tasks completed'},
+    {id:'j2',text:'Inform Duty Officer of any outstanding tasks or issues'},
+    {id:'j3',text:'Hand over relevant information to incoming staff'}
+  ]}
+];
+
+const DEFAULT_BUDGET = [
+  { id: 'b1', name: 'Town Council / Rent', amount: 71.10, note: 'Monthly' },
+  { id: 'b2', name: 'GOMO (SingTel 4G)', amount: 10.99, note: 'Monthly' },
+  { id: 'b3', name: 'HomeBroadband (M1)', amount: 16.35, note: 'Monthly' },
+  { id: 'b4', name: 'SP (Singapore Power)', amount: 140.00, note: 'Est. $135.64 last mth' },
+  { id: 'b5', name: 'Polyclinic', amount: 0, note: 'As needed' },
+  { id: 'b6', name: 'Hospital', amount: 0, note: 'As needed' },
+  { id: 'b7', name: 'YouTrip / Derma Subuh', amount: 208.00, note: 'Mon-Thu, Sat-Sun $4, Fri $20' },
+  { id: 'b8', name: 'Transport (Bus/MRT/Taxi)', amount: 0, note: 'As needed' },
+  { id: 'b9', name: 'Travels Overseas', amount: 0, note: 'As needed' },
+  { id: 'b10', name: 'Others', amount: 0, note: '' },
+  { id: 'b11', name: 'Touch and Go topup', amount: 0, note: '' },
+  { id: 'b12', name: 'NTUC membership', amount: 9.00, note: 'Monthly' },
+  { id: 'b13', name: 'IBG Iras Property Tax', amount: 12.41, note: 'Monthly' }
+];
+
+let state = {
+  sections: JSON.parse(JSON.stringify(DEFAULT_SECTIONS)),
+  checks: {},
+  notes: '',
+  theme: 'green',
+  prayers: {...DEFAULT_PRAYERS},
+  schedule: {},
+  weeklyTemplate: null,
+  budget: JSON.parse(JSON.stringify(DEFAULT_BUDGET))
+};
+
+/* =========================================================
+   ADD CUSTOM WORKED DAYS (Dec 2026)
+   ========================================================= */
+(function addCustomWorkedDays() {
+  const fmt = (y, m, d) => `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+
+  // Thu, 3 Dec 2026: 8AM–5PM
+  state.schedule[fmt(2026,12,3)] = {
+    work: true, shifts: [{start: "08:00", end: "17:00"}], rate1: 12, rate2: 10
+  };
+
+  // Fri, 4 Dec 2026: 9AM–4PM
+  state.schedule[fmt(2026,12,4)] = {
+    work: true, shifts: [{start: "09:00", end: "16:00"}], rate1: 12, rate2: 10
+  };
+
+  // Sun, 6 Dec 2026: 5PM–3.30AM (overnight)
+  state.schedule[fmt(2026,12,6)] = {
+    work: true, shifts: [{start: "17:00", end: "03:30"}], rate1: 12, rate2: 10
+  };
+
+  // Thu, 10 Dec 2026: 8AM–3PM (Inventory)
+  state.schedule[fmt(2026,12,10)] = {
+    work: true, shifts: [{start: "08:00", end: "15:00"}], rate1: 12, rate2: 10
+  };
+})();
+
+let currentWeekOffset = 0; 
+
+/* =========================================================
+   PERSISTENCE & MIGRATION
+   ========================================================= */
+function save(){ try { localStorage.setItem(STORAGE, JSON.stringify(state)); } catch(e){} }
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE);
+    if(raw){
+      const s = JSON.parse(raw);
+      if(s.sections) state.sections = s.sections;
+      if(s.checks) state.checks = s.checks;
+      if(typeof s.notes === 'string') state.notes = s.notes;
+      if(s.theme) state.theme = s.theme;
+      if(s.prayers) state.prayers = s.prayers;
+      if(s.schedule) state.schedule = s.schedule;
+      if(s.weeklyTemplate) state.weeklyTemplate = s.weeklyTemplate;
+      if(s.budget) state.budget = s.budget;
+      
+      if (state.schedule) {
+        for (let date in state.schedule) {
+          const obj = state.schedule[date];
+          if (obj && obj.start && !obj.shifts) {
+            obj.shifts = [{ start: obj.start, end: obj.end }];
+            delete obj.start;
+            delete obj.end;
+          }
+        }
+      }
+      if (state.weeklyTemplate) {
+        state.weeklyTemplate.forEach(obj => {
+          if (obj && obj.start && !obj.shifts) {
+            obj.shifts = [{ start: obj.start, end: obj.end }];
+            delete obj.start;
+            delete obj.end;
+          }
+        });
+      }
+    }
+  }catch(e){ console.error('Load error', e); }
+}
+
+/* =========================================================
+   RENDER CHECKLIST
+   ========================================================= */
+function renderChecklist(){
+  const c = document.getElementById('checklistContainer');
+  if (!c) return;
+  c.innerHTML = '';
+  state.sections.forEach(sec=>{
+    const div = document.createElement('div');
+    div.className = 'section collapsed'; 
+    div.dataset.section = sec.id;
+    div.innerHTML = `
+      <div class="section-header">
+        <h2>${sec.title} ${sec.time?`<span class="time-badge">${sec.time}</span>`:''}</h2>
+        <span class="toggle-icon">▼</span>
+      </div>
+      <div class="section-body">
+        ${sec.items.map(it=>`
+          <div class="check-item ${state.checks[it.id]?'done':''}" data-item="${it.id}">
+            <input type="checkbox" class="task-check" data-id="${it.id}" ${state.checks[it.id]?'checked':''}>
+            <span class="item-text">${it.text}</span>
+            <span class="item-actions">
+              <button data-edit="${it.id}" title="Edit">✏️</button>
+              <button class="del" data-del="${it.id}" title="Delete">🗑️</button>
+            </span>
+          </div>
+        `).join('')}
+        <button class="btn alt" style="margin-top:8px;font-size:.8rem;padding:6px 12px" data-addsec="${sec.id}">+ Add task</button>
+      </div>
+    `;
+    c.appendChild(div);
+  });
+  
+  c.querySelectorAll('.section-header').forEach(h=>{
+    h.addEventListener('click', ()=> h.closest('.section').classList.toggle('collapsed'));
+  });
+  c.querySelectorAll('.task-check').forEach(cb=>{
+    cb.addEventListener('change', ()=>{
+      state.checks[cb.dataset.id] = cb.checked;
+      const item = cb.closest('.check-item');
+      if(item) item.classList.toggle('done', cb.checked);
+      save();
+    });
+  });
+  c.querySelectorAll('[data-edit]').forEach(b=> b.addEventListener('click', e=>{e.stopPropagation(); openTaskModal(b.dataset.edit);}));
+  c.querySelectorAll('[data-del]').forEach(b=> b.addEventListener('click', e=>{e.stopPropagation(); deleteItem(b.dataset.del);}));
+  c.querySelectorAll('[data-addsec]').forEach(b=> b.addEventListener('click', e=>{e.stopPropagation(); openTaskModal(null, b.dataset.addsec);}));
+}
+
+/* =========================================================
+   DATE / TIME / PRAYER / SCHEDULE / SHIFT TIMER
+   ========================================================= */
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+function getTodayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+function updateDateline(){
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2,'0');
+  const mmm = MONTHS[now.getMonth()];
+  const yyyy = now.getFullYear();
+  let h = now.getHours(); const m = String(now.getMinutes()).padStart(2,'0');
+  const ap = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  const hh = String(h).padStart(2,'0');
+
+  const next = getNextPrayer(now);
+  let cdText = '';
+  
+  if (next) {
+    const diffMs = next.date - now;
+    const diffH = String(Math.floor(diffMs / 3600000)).padStart(2,'0');
+    const diffM = String(Math.floor((diffMs % 3600000) / 60000)).padStart(2,'0');
+    const diffS = String(Math.floor((diffMs % 60000) / 1000)).padStart(2,'0');
+    const diffMsOnly = String(diffMs % 1000).padStart(3,'0').substring(0,2);
+    cdText = ` <span class="countdown">(${diffH}:${diffM}:${diffS}:${diffMsOnly})</span>`;
+  }
+
+  const el = document.getElementById('dateline');
+  if (el) {
+    el.innerHTML = `${DAYS[now.getDay()]}, ${dd} ${mmm} ${yyyy}, ${hh}:${m} ${ap} · <strong>Next: ${next.name} ${next.timeStr}</strong>${cdText}`;
+  }
+}
+
+function getNextPrayer(now){
+  const order = ['Subuh','Syuruk','Dzohor','Asar','Maghrib','Isyak'];
+  const nowMin = now.getHours()*60 + now.getMinutes();
+  
+  for(let i=0;i<order.length;i++){
+    const [h,m] = state.prayers[order[i]].split(':').map(Number);
+    const t = h*60+m;
+    if(t > nowMin){
+      const target = new Date(now);
+      target.setHours(h, m, 0, 0);
+      return {name: order[i], timeStr: state.prayers[order[i]], date: target};
+    }
+  }
+  const [h,m] = state.prayers.Subuh.split(':').map(Number);
+  const target = new Date(now);
+  target.setDate(target.getDate() + 1);
+  target.setHours(h, m, 0, 0);
+  return {name: 'Subuh (tmrw)', timeStr: state.prayers.Subuh, date: target};
+}
+
+function renderPrayerGrid(){
+  const g = document.getElementById('prayerGrid');
+  if (!g) return;
+  const now = new Date();
+  const nowMin = now.getHours()*60 + now.getMinutes();
+  const order = ['Subuh','Syuruk','Dzohor','Asar','Maghrib','Isyak'];
+  const next = getNextPrayer(now);
+
+  g.innerHTML = order.map(k=>{
+    const [h,m] = state.prayers[k].split(':').map(Number);
+    const t = h*60+m;
+    let cls = '';
+    if (k === next.name) cls = 'next';
+    else if (t <= nowMin) cls = 'passed';
+    
+    return `
+      <div class="p ${cls}">
+        <div class="n">${k}</div>
+        <div class="t">${state.prayers[k]}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function updateShiftTimer() {
+  const now = new Date();
+  const todayObj = getDayObj(now);
+  const card = document.getElementById('shiftTimerCard');
+  if (!card) return;
+  
+  if (todayObj.work) {
+    card.className = 'progress-card no-print work-day';
+  } else {
+    card.className = 'progress-card no-print off-day';
+  }
+
+  const currentMin = now.getHours() * 60 + now.getMinutes();
+  const startMin = 4 * 60 + 30; 
+  const endMin = 9 * 60; 
+  
+  let pct = 0;
+  if (todayObj.work) {
+    if (currentMin < startMin) pct = 0; 
+    else if (currentMin >= endMin) pct = 100; 
+    else pct = Math.round(((currentMin - startMin) / (endMin - startMin)) * 100);
+  } else {
+    pct = 0;
+  }
+  
+  const fill = document.getElementById('progressFill');
+  const txt = document.getElementById('progressText');
+  if (fill) fill.style.width = pct + '%';
+  if (txt) txt.textContent = pct + '%';
+}
+
+/* =========================================================
+   WORK SCHEDULE & PAY
+   ========================================================= */
+function getDayObj(date) {
+  const dateStr = date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
+  
+  if (state.schedule[dateStr]) {
+    return state.schedule[dateStr];
+  }
+  
+  const dTime = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const startWeekTime = new Date(2026, 11, 7).getTime(); 
+  const endWeekTime = new Date(2026, 11, 13).getTime();  
+  
+  if (dTime >= startWeekTime && dTime <= endWeekTime) {
+    const isWork = (date.getDay() === 0); 
+    return {
+      work: isWork, shifts: [{start:"04:30", end:"09:00"}], rate1: 12, rate2: 10
+    };
+  }
+  
+  if (state.weeklyTemplate) {
+    const dayIndex = date.getDay(); 
+    const template = state.weeklyTemplate[dayIndex];
+    if (template && template.shifts) {
+      return {
+        work: template.work, shifts: template.shifts, rate1: template.rate1, rate2: template.rate2
+      };
+    }
+  }
+  
+  const defaultWorkDays = [0, 2, 4, 6]; 
+  return {
+    work: defaultWorkDays.includes(date.getDay()), shifts: [{start:"04:30", end:"09:00"}], rate1: 12, rate2: 10
+  };
+}
+
+function calcPay(dayObj) {
+  if (!dayObj.work) return 0;
+  let pay = 0;
+  const split = 7 * 60; 
+  
+  const shiftsToUse = dayObj.shifts && Array.isArray(dayObj.shifts) ? dayObj.shifts : [{start: '04:30', end: '09:00'}];
+
+  shiftsToUse.forEach(shift => {
+    if (!shift.start || !shift.end) return;
+    let [sh, sm] = shift.start.split(':').map(Number);
+    let [eh, em] = shift.end.split(':').map(Number);
+    
+    let startMin = sh * 60 + sm;
+    let endMin = eh * 60 + em;
+    if (endMin < startMin) endMin += 24 * 60; 
+    
+    if (endMin <= split) {
+      pay += ((endMin - startMin) / 60) * dayObj.rate1;
+    } else if (startMin >= split) {
+      pay += ((endMin - startMin) / 60) * dayObj.rate2;
+    } else {
+      const hrs1 = (split - startMin) / 60;
+      const hrs2 = (endMin - split) / 60;
+      pay += (hrs1 * dayObj.rate1) + (hrs2 * dayObj.rate2);
+    }
+  });
+  
+  return pay.toFixed(2);
+}
+
+function renderWorkSchedule(){
+  const container = document.getElementById('workSchedule');
+  if (!container) return;
+
+  const today = new Date();
+  const currentDayOfWeek = today.getDay(); 
+  const distanceToMonday = (currentDayOfWeek === 0 ? 6 : currentDayOfWeek - 1);
+  
+  const mondayOfThisWeek = new Date(today);
+  mondayOfThisWeek.setDate(today.getDate() - distanceToMonday + (currentWeekOffset * 7));
+  
+  const sundayOfThisWeek = new Date(mondayOfThisWeek);
+  sundayOfThisWeek.setDate(mondayOfThisWeek.getDate() + 6);
+  
+  let titleStr = "This Week";
+  if (currentWeekOffset !== 0) {
+    titleStr = `${mondayOfThisWeek.getDate()} ${MONTHS[mondayOfThisWeek.getMonth()]} - ${sundayOfThisWeek.getDate()} ${MONTHS[sundayOfThisWeek.getMonth()]}`;
+  }
+  const titleEl = document.getElementById('weekTitle');
+  if (titleEl) titleEl.textContent = titleStr;
+
+  // Disable previous button if we are at the first week of Dec 2026
+  const btnPrev = document.getElementById('btnPrevWeek');
+  if (btnPrev) {
+    const firstDecWeek = new Date(2026, 11, 1);
+    const firstDecDay = firstDecWeek.getDay();
+    const distToMon = (firstDecDay === 0 ? 6 : firstDecDay - 1);
+    const firstDecMonday = new Date(firstDecWeek);
+    firstDecMonday.setDate(firstDecWeek.getDate() - distToMon);
+    firstDecMonday.setHours(0,0,0,0);
+
+    const checkMon = new Date(mondayOfThisWeek);
+    checkMon.setHours(0,0,0,0);
+
+    if (checkMon.getTime() <= firstDecMonday.getTime()) {
+      btnPrev.disabled = true;
+    } else {
+      btnPrev.disabled = false;
+    }
+  }
+
+  let html = '';
+  const displayOrder = [1, 2, 3, 4, 5, 6, 0]; 
+  
+  displayOrder.forEach((dayIndex, i) => {
+    const d = new Date(mondayOfThisWeek);
+    d.setDate(mondayOfThisWeek.getDate() + i);
+    
+    const isToday = (d.getDate() === today.getDate() && d.getMonth() === today.getMonth() && d.getFullYear() === today.getFullYear());
+    
+    const dayObj = getDayObj(d);
+    const dayName = DAYS[d.getDay()];
+    const dateStr = `${d.getDate()}/${d.getMonth()+1}`;
+    
+    let timeStr = 'OFF DAY';
+    if (dayObj.work) {
+      if (dayObj.shifts && dayObj.shifts.length > 1) {
+        timeStr = 'Split Shift';
+      } else if (dayObj.shifts && dayObj.shifts.length === 1) {
+        timeStr = `${dayObj.shifts[0].start}-${dayObj.shifts[0].end}`;
+      }
+    }
+    
+    html += `
+      <div class="work-day ${isToday ? 'today' : ''}" onclick="openShiftModal('${d.toISOString()}')">
+        <div class="dname">${dayName}, ${dateStr}</div>
+        <div class="dtime">${timeStr}</div>
+        <div class="status ${dayObj.work ? 'on' : 'off'}">${dayObj.work ? '✅' : 'OFF'}</div>
+      </div>
+    `;
+  });
+  container.innerHTML = html;
+}
+
+function changeWeek(dir) {
+  if (dir < 0) {
+    // Check if going back would cross the 1 Dec 2026 threshold
+    const today = new Date();
+    const currentDayOfWeek = today.getDay(); 
+    const distanceToMonday = (currentDayOfWeek === 0 ? 6 : currentDayOfWeek - 1);
+    const mondayOfThisWeek = new Date(today);
+    mondayOfThisWeek.setDate(today.getDate() - distanceToMonday + (currentWeekOffset * 7));
+
+    const firstDecWeek = new Date(2026, 11, 1);
+    const firstDecDay = firstDecWeek.getDay();
+    const distToMon = (firstDecDay === 0 ? 6 : firstDecDay - 1);
+    const firstDecMonday = new Date(firstDecWeek);
+    firstDecMonday.setDate(firstDecWeek.getDate() - distToMon);
+    firstDecMonday.setHours(0,0,0,0);
+
+    const checkMon = new Date(mondayOfThisWeek);
+    checkMon.setHours(0,0,0,0);
+
+    if (checkMon.getTime() <= firstDecMonday.getTime()) {
+      return; // Stop, don't go back further
+    }
+  }
+
+  currentWeekOffset += dir;
+  renderWorkSchedule();
+}
+
+function resetToCurrentWeek() {
+  currentWeekOffset = 0;
+  renderWorkSchedule();
+}
+function jumpToDec2026() {
+  const today = new Date();
+  const target = new Date(2026, 11, 1);
+  
+  const targetDay = target.getDay();
+  const distanceToMonday = (targetDay === 0 ? 6 : targetDay - 1);
+  const targetMonday = new Date(target);
+  targetMonday.setDate(target.getDate() - distanceToMonday);
+  
+  const currentDay = today.getDay();
+  const currDistanceToMonday = (currentDay === 0 ? 6 : currentDay - 1);
+  const currentMonday = new Date(today);
+  currentMonday.setDate(today.getDate() - currDistanceToMonday);
+  
+  const diffMs = targetMonday - currentMonday;
+  const diffWeeks = Math.round(diffMs / (7 * 24 * 60 * 60 * 1000));
+  
+  currentWeekOffset = diffWeeks;
+  renderWorkSchedule();
+}
+window.changeWeek = changeWeek;
+window.resetToCurrentWeek = resetToCurrentWeek;
+window.jumpToDec2026 = jumpToDec2026;
+
+/* =========================================================
+   EDIT SHIFT MODAL (WITH SPLIT SHIFTS)
+   ========================================================= */
+let currentEditDate = null;
+let currentEditDayIndex = null;
+let tempShiftStatus = null; 
+
+function updateModalButtons(isWork, isPerm, hasOverride) {
+  document.getElementById('btnWorkDay').classList.toggle('active', !isWork ? false : (!isPerm));
+  document.getElementById('btnOffDay').classList.toggle('active', !isWork ? (!isPerm) : false);
+  document.getElementById('btnPermWork').classList.toggle('active', isWork && isPerm);
+  document.getElementById('btnPermOff').classList.toggle('active', !isWork && isPerm);
+  document.getElementById('btnClearOverride').style.display = hasOverride ? 'block' : 'none';
+}
+
+function renderShiftInputs(shifts) {
+  const container = document.getElementById('shiftsContainer');
+  if (!container) return;
+  container.innerHTML = '';
+  
+  shifts.forEach((shift, index) => {
+    const div = document.createElement('div');
+    div.className = 'shift-block';
+    div.innerHTML = `
+      ${index > 0 ? `<button class="remove-shift" onclick="removeShiftRow(${index})" title="Remove shift">✕</button>` : ''}
+      <div style="display:flex; gap:8px;">
+        <div style="flex:1">
+          <label style="font-size:.75rem;color:var(--muted)">Start</label>
+          <input type="time" class="shift-start" value="${shift.start}">
+        </div>
+        <div style="flex:1">
+          <label style="font-size:.75rem;color:var(--muted)">End</label>
+          <input type="time" class="shift-end" value="${shift.end}">
+        </div>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+  
+  container.querySelectorAll('input[type="time"]').forEach(inp => {
+    inp.addEventListener('input', updateShiftEarnings);
+  });
+  
+  const btnAdd = document.getElementById('btnAddShift');
+  if (btnAdd) btnAdd.style.display = shifts.length >= 3 ? 'none' : 'block';
+}
+
+function addShiftRow() {
+  const container = document.getElementById('shiftsContainer');
+  const currentShifts = [];
+  container.querySelectorAll('.shift-block').forEach(block => {
+    currentShifts.push({
+      start: block.querySelector('.shift-start').value,
+      end: block.querySelector('.shift-end').value
+    });
+  });
+  
+  if (currentShifts.length >= 3) return;
+  currentShifts.push({ start: '09:00', end: '17:00' });
+  renderShiftInputs(currentShifts);
+  updateShiftEarnings();
+}
+
+function removeShiftRow(index) {
+  const container = document.getElementById('shiftsContainer');
+  const currentShifts = [];
+  container.querySelectorAll('.shift-block').forEach((block, i) => {
+    if (i !== index) {
+      currentShifts.push({
+        start: block.querySelector('.shift-start').value,
+        end: block.querySelector('.shift-end').value
+      });
+    }
+  });
+  renderShiftInputs(currentShifts);
+  updateShiftEarnings();
+}
+
+function openShiftModal(isoStr) {
+  const d = new Date(isoStr);
+  currentEditDate = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  currentEditDayIndex = d.getDay();
+  
+  const dayObj = getDayObj(d);
+  const hasOverride = state.schedule[currentEditDate] !== undefined;
+  
+  document.getElementById('shiftModalTitle').innerHTML = `✏️ Shift: ${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} <button onclick="closeModal('shiftModal')">×</button>`;
+  
+  document.getElementById('shiftRate1').value = dayObj.rate1 || 12;
+  document.getElementById('shiftRate2').value = dayObj.rate2 || 10;
+  
+  const shiftsToRender = (dayObj.shifts && dayObj.shifts.length) ? dayObj.shifts : [{ start: "04:30", end: "09:00" }];
+  renderShiftInputs(shiftsToRender);
+  
+  tempShiftStatus = {
+    work: dayObj.work,
+    isPerm: !hasOverride
+  };
+  
+  updateModalButtons(tempShiftStatus.work, tempShiftStatus.isPerm, hasOverride);
+  updateShiftEarnings();
+  openModal('shiftModal');
+}
+
+function setShiftStatus(status, isPermanent) {
+  tempShiftStatus = {
+    work: (status === 'work'),
+    isPerm: isPermanent
+  };
+  const hasOverride = state.schedule[currentEditDate] !== undefined;
+  updateModalButtons(tempShiftStatus.work, tempShiftStatus.isPerm, hasOverride);
+}
+
+function clearOverride() {
+  if (!confirm('Remove the custom override for this day and revert to the default schedule?')) return;
+  
+  delete state.schedule[currentEditDate];
+  
+  const d = new Date(currentEditDate);
+  const dayObj = getDayObj(d);
+  
+  document.getElementById('shiftRate1').value = dayObj.rate1 || 12;
+  document.getElementById('shiftRate2').value = dayObj.rate2 || 10;
+  
+  renderShiftInputs(dayObj.shifts || [{start: "04:30", end: "09:00"}]);
+  
+  tempShiftStatus = {
+    work: dayObj.work,
+    isPerm: true
+  };
+  
+  updateModalButtons(tempShiftStatus.work, tempShiftStatus.isPerm, false);
+  updateShiftEarnings();
+  save();
+  renderWorkSchedule();
+  updateShiftTimer();
+}
+
+function updateShiftEarnings() {
+  const shifts = [];
+  document.querySelectorAll('.shift-block').forEach(block => {
+    shifts.push({
+      start: block.querySelector('.shift-start').value,
+      end: block.querySelector('.shift-end').value
+    });
+  });
+  
+  const dayObj = {
+    work: tempShiftStatus ? tempShiftStatus.work : true,
+    shifts: shifts.length ? shifts : [{start:"00:00", end:"00:00"}],
+    rate1: parseFloat(document.getElementById('shiftRate1').value) || 0,
+    rate2: parseFloat(document.getElementById('shiftRate2').value) || 0
+  };
+  
+  const pay = calcPay(dayObj);
+  const earnEl = document.getElementById('shiftEarnings');
+  if (earnEl) {
+    earnEl.textContent = `Estimated Pay: $${pay}`;
+    earnEl.style.opacity = dayObj.work ? '1' : '0.4';
+  }
+}
+['shiftRate1','shiftRate2'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', updateShiftEarnings);
+});
+
+function saveShift() {
+  if (!state.weeklyTemplate) {
+    state.weeklyTemplate = Array.from({length: 7}, () => ({
+      work: false, shifts: [{start:"04:30", end:"09:00"}], rate1: 12, rate2: 10
+    }));
+    [0, 2, 4, 6].forEach(idx => state.weeklyTemplate[idx].work = true);
+  }
+  
+  const shifts = [];
+  document.querySelectorAll('.shift-block').forEach(block => {
+    shifts.push({
+      start: block.querySelector('.shift-start').value,
+      end: block.querySelector('.shift-end').value
+    });
+  });
+  
+  const rate1Val = parseFloat(document.getElementById('shiftRate1').value) || 12;
+  const rate2Val = parseFloat(document.getElementById('shiftRate2').value) || 10;
+
+  if (tempShiftStatus.isPerm) {
+    const dayObj = state.weeklyTemplate[currentEditDayIndex];
+    dayObj.work = tempShiftStatus.work;
+    dayObj.shifts = shifts;
+    dayObj.rate1 = rate1Val;
+    dayObj.rate2 = rate2Val;
+    
+    delete state.schedule[currentEditDate];
+  } else {
+    state.schedule[currentEditDate] = {
+      work: tempShiftStatus.work,
+      shifts: shifts,
+      rate1: rate1Val,
+      rate2: rate2Val
+    };
+  }
+  
+  save();
+  renderWorkSchedule();
+  updateShiftTimer(); 
+  closeModal('shiftModal');
+}
+
+/* =========================================================
+   BUDGET TRACKER
+   ========================================================= */
+const budgetBtn = document.getElementById('budgetBtn');
+if (budgetBtn) {
+  budgetBtn.addEventListener('click', () => {
+    renderBudgetInputs();
+    openModal('budgetModal');
+  });
+}
+
+function renderBudgetInputs() {
+  const container = document.getElementById('budgetListContainer');
+  if (!container) return;
+  container.innerHTML = '';
+  
+  state.budget.forEach((item, index) => {
+    const div = document.createElement('div');
+    div.style.cssText = 'background:var(--card2); border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:10px; position:relative;';
+    div.innerHTML = `
+      <div style="display:flex; gap:8px; margin-bottom:6px;">
+        <input type="text" class="b-name" value="${item.name}" placeholder="Item Name" style="margin-bottom:0;">
+        <input type="number" class="b-amount" value="${item.amount}" placeholder="0.00" step="0.01" style="width:100px; margin-bottom:0;">
+      </div>
+      <input type="text" class="b-note" value="${item.note}" placeholder="Schedule/Note (e.g. Monthly, As needed)" style="margin-bottom:0; font-size:.8rem; padding:6px 10px;">
+      <button class="btn danger" style="position:absolute; top:-10px; right:-10px; width:26px; height:26px; padding:0; border-radius:50%; font-size:12px;" onclick="removeBudgetItem(${index})">✕</button>
+    `;
+    container.appendChild(div);
+  });
+  
+  container.querySelectorAll('.b-amount').forEach(inp => {
+    inp.addEventListener('input', updateBudgetTotal);
+  });
+  updateBudgetTotal();
+}
+
+function addBudgetItem() {
+  state.budget.push({ id: 'b_' + Date.now(), name: '', amount: 0, note: '' });
+  renderBudgetInputs();
+}
+
+function removeBudgetItem(index) {
+  state.budget.splice(index, 1);
+  renderBudgetInputs();
+}
+
+function updateBudgetTotal() {
+  let total = 0;
+  document.querySelectorAll('.b-amount').forEach(inp => {
+    total += parseFloat(inp.value) || 0;
+  });
+  const el = document.getElementById('budgetTotal');
+  if (el) el.textContent = `Total Monthly Expenses: $${total.toFixed(2)}`;
+}
+
+function saveBudget() {
+  const newBudget = [];
+  const container = document.getElementById('budgetListContainer');
+  if (container) {
+    const divs = container.querySelectorAll('div[style*="background"]');
+    
+    divs.forEach((div, index) => {
+      const name = div.querySelector('.b-name').value;
+      const amount = parseFloat(div.querySelector('.b-amount').value) || 0;
+      const note = div.querySelector('.b-note').value;
+      const oldId = state.budget[index] ? state.budget[index].id : 'b_' + Date.now() + index;
+      newBudget.push({ id: oldId, name, amount, note });
+    });
+  }
+  
+  state.budget = newBudget;
+  save();
+  closeModal('budgetModal');
+}
+
+/* =========================================================
+   PRINT LOGIC (A, B, C) - FIXED DATE RANGE
+   ========================================================= */
+function buildTimesheetHTML() {
+  // Changed start date from 7 Dec to 1 Dec
+  const startDate = new Date(2026, 11, 1); 
+  const year = startDate.getFullYear();
+  const month = startDate.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate(); 
+  
+  let tableHtml = `
+    <h3>Monthly Timesheet Summary (${MONTHS[month]} ${year})</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Day</th>
+          <th>Shift</th>
+          <th>Rate (Pre/Post 7am)</th>
+          <th>Total Pay</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+  
+  let totalPay = 0;
+  let totalDays = 0;
+  
+  for (let i = 1; i <= daysInMonth; i++) {
+    const d = new Date(year, month, i);
+    if (d.getTime() < startDate.getTime()) continue;
+
+    const dayObj = getDayObj(d);
+    
+    if (dayObj && dayObj.work) {
+      const pay = parseFloat(calcPay(dayObj));
+      totalPay += pay;
+      totalDays++;
+      
+      const shiftStr = (dayObj.shifts || []).map(s => `${s.start}-${s.end}`).join('<br>');
+      
+      tableHtml += `
+        <tr>
+          <td>${i} ${MONTHS[month]}</td>
+          <td>${DAYS[d.getDay()]}</td>
+          <td>${shiftStr}</td>
+          <td>$${dayObj.rate1} / $${dayObj.rate2}</td>
+          <td>$${pay.toFixed(2)}</td>
+        </tr>
+      `;
+    }
+  }
+  
+  tableHtml += `
+      </tbody>
+      <tfoot>
+        <tr>
+          <th colspan="4" style="text-align:right">TOTAL EARNINGS:</th>
+          <th>$${totalPay.toFixed(2)}</th>
+        </tr>
+      </tfoot>
+    </table>
+  `;
+  return { html: tableHtml, total: totalPay };
+}
+
+function buildBudgetHTML(totalEarnings) {
+  let totalExpenses = 0;
+  let budgetRows = '';
+  
+  state.budget.forEach(item => {
+    if (item.amount > 0 || item.name) {
+      totalExpenses += item.amount;
+      const noteText = item.note ? `<br><span style="font-size:9px;color:#555;">(${item.note})</span>` : '';
+      budgetRows += `<tr><td colspan="4">${item.name}${noteText}</td><td>$${item.amount.toFixed(2)}</td></tr>`;
+    }
+  });
+
+  const netBalance = totalEarnings - totalExpenses;
+  const balanceColor = netBalance >= 0 ? '#1e7b5c' : '#ef4444';
+
+  let html = `
+    <br>
+    <h3>💰 Personal Expenses & Bills</h3>
+    <table>
+      <thead>
+        <tr>
+          <th colspan="4">Item</th>
+          <th>Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${budgetRows || '<tr><td colspan="5" style="text-align:center;font-style:italic;">No expenses entered.</td></tr>'}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th colspan="4" style="text-align:right">TOTAL EXPENSES:</th>
+          <th>$${totalExpenses.toFixed(2)}</th>
+        </tr>
+        <tr>
+          <th colspan="4" style="text-align:right">NET BALANCE (Survive Fund):</th>
+          <th style="color:${balanceColor}">$${netBalance.toFixed(2)}</th>
+        </tr>
+      </tfoot>
+    </table>
+  `;
+  return html;
+}
+
+function printA() {
+  document.body.className = 'print-checklist-mode';
+  window.print();
+  setTimeout(() => document.body.className = '', 1000);
+}
+
+function printB() {
+  const startDate = new Date(2026, 11, 1);
+  document.getElementById('printMonth').textContent = `${MONTHS[startDate.getMonth()]} ${startDate.getFullYear()}`;
+  document.getElementById('printDate').textContent = `${new Date().getDate()} ${MONTHS[new Date().getMonth()]} ${new Date().getFullYear()}`;
+  
+  const tsData = buildTimesheetHTML();
+  document.getElementById('timesheetPrintSection').innerHTML = tsData.html;
+  document.getElementById('budgetPrintSection').innerHTML = '';
+  
+  document.body.className = 'print-timesheet-mode';
+  window.print();
+  
+  setTimeout(() => document.body.className = '', 1000);
+}
+
+function printC() {
+  const startDate = new Date(2026, 11, 1);
+  document.getElementById('printMonth').textContent = `${MONTHS[startDate.getMonth()]} ${startDate.getFullYear()}`;
+  document.getElementById('printDate').textContent = `${new Date().getDate()} ${MONTHS[new Date().getMonth()]} ${new Date().getFullYear()}`;
+  
+  const tsData = buildTimesheetHTML();
+  document.getElementById('timesheetPrintSection').innerHTML = '';
+  document.getElementById('budgetPrintSection').innerHTML = buildBudgetHTML(tsData.total);
+  
+  document.body.className = 'print-budget-mode';
+  window.print();
+  
+  setTimeout(() => document.body.className = '', 1000);
+}
+
+/* =========================================================
+   CSV EXPORT (EXCEL) - FIXED DATE RANGE
+   ========================================================= */
+function downloadCSV(){
+  const startDate = new Date(2026, 11, 1); 
+  const year = startDate.getFullYear();
+  const month = startDate.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  
+  let csv = `"Date","Day","Start","End","Rate1","Rate2","Total Pay"\n`;
+  let totalPay = 0;
+  
+  for (let i = 1; i <= daysInMonth; i++) {
+    const d = new Date(year, month, i);
+    if (d.getTime() < startDate.getTime()) continue;
+    
+    const dayObj = getDayObj(d); 
+    
+    if (dayObj && dayObj.work) {
+      const pay = parseFloat(calcPay(dayObj));
+      totalPay += pay;
+      
+      (dayObj.shifts || []).forEach(shift => {
+        csv += `"${i} ${MONTHS[month]} ${year}","${DAYS[d.getDay()]}","${shift.start}","${shift.end}","${dayObj.rate1}","${dayObj.rate2}","${pay.toFixed(2)}"\n`;
+      });
+    }
+  }
+  csv += `\n"TOTAL EARNINGS","","","","","","${totalPay.toFixed(2)}"\n`;
+  
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `subuh-timesheet-${MONTHS[month]}-${year}.csv`;
+  a.click();
+}
+
+/* =========================================================
+   MODALS & UI
+   ========================================================= */
+function openModal(id){ const el = document.getElementById(id); if(el) el.classList.add('open'); }
+function closeModal(id){ const el = document.getElementById(id); if(el) el.classList.remove('open'); }
+window.closeModal = closeModal;
+window.openShiftModal = openShiftModal;
+window.setShiftStatus = setShiftStatus;
+window.clearOverride = clearOverride;
+window.saveShift = saveShift;
+window.addShiftRow = addShiftRow;
+window.removeShiftRow = removeShiftRow;
+window.addBudgetItem = addBudgetItem;
+window.removeBudgetItem = removeBudgetItem;
+window.saveBudget = saveBudget;
+
+document.querySelectorAll('.modal').forEach(m=>{
+  m.addEventListener('click', e=>{ if(e.target===m) m.classList.remove('open'); });
+});
+
+document.getElementById('helpBtn').addEventListener('click', ()=> openModal('helpModal'));
+document.getElementById('shareBtn').addEventListener('click', ()=>{ 
+  const url = location.href.split('#')[0];
+  document.getElementById('shareUrlText').textContent = url;
+  document.getElementById('qrBox').innerHTML = `<img alt="QR" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}">`;
+  openModal('shareModal'); 
+});
+document.getElementById('backupBtn').addEventListener('click', ()=> openModal('backupModal'));
+document.getElementById('printABtn').addEventListener('click', printA);
+document.getElementById('printBBtn').addEventListener('click', printB);
+document.getElementById('printCBtn').addEventListener('click', printC);
+
+document.getElementById('expandBtn').addEventListener('click', ()=>{
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('collapsed'));
+});
+document.getElementById('collapseBtn').addEventListener('click', ()=>{
+  document.querySelectorAll('.section').forEach(s=>s.classList.add('collapsed'));
+});
+document.getElementById('themeBtn').addEventListener('click', ()=>{
+  state.theme = state.theme==='green'?'blue':'green';
+  document.body.dataset.theme = state.theme;
+  save();
+});
+document.getElementById('jumpDecBtn').addEventListener('click', jumpToDec2026);
+
+/* =========================================================
+   NOTES & TASKS
+   ========================================================= */
+const notesBox = document.getElementById('notesBox');
+if (notesBox) {
+  notesBox.addEventListener('input', ()=>{ state.notes = notesBox.value; save(); });
+}
+
+let editingTaskId = null, editingSectionId = null;
+function openTaskModal(taskId, sectionId){
+  editingTaskId = taskId; editingSectionId = sectionId || null;
+  const title = document.getElementById('taskModalTitle');
+  const input = document.getElementById('taskInput');
+  if(taskId){
+    let item=null;
+    state.sections.forEach(s=>s.items.forEach(i=>{ if(i.id===taskId) item=i; }));
+    if(item){ input.value = item.text.replace(/<[^>]+>/g,''); title.innerHTML = '✏️ Edit task <button onclick="closeModal(\'taskModal\')">×</button>'; }
+  } else {
+    input.value = '';
+    title.innerHTML = '➕ Add task <button onclick="closeModal(\'taskModal\')">×</button>';
+  }
+  openModal('taskModal');
+  setTimeout(()=> input.focus(), 100);
+}
+document.getElementById('taskSaveBtn').addEventListener('click', ()=>{
+  const val = document.getElementById('taskInput').value.trim();
+  if(!val){ alert('Please enter a task'); return; }
+  if(editingTaskId){
+    state.sections.forEach(s=>s.items.forEach(i=>{ if(i.id===editingTaskId) i.text = val; }));
+  } else if(editingSectionId){
+    const sec = state.sections.find(s=>s.id===editingSectionId);
+    if(sec){
+      const newId = editingSectionId + '_' + Date.now();
+      sec.items.push({id:newId, text:val});
+    }
+  }
+  save(); renderChecklist();
+  closeModal('taskModal');
+});
+function deleteItem(id){
+  if(!confirm('Delete this task?')) return;
+  state.sections.forEach(s=>{ s.items = s.items.filter(i=> i.id !== id); });
+  delete state.checks[id];
+  save(); renderChecklist();
+}
+
+/* =========================================================
+   PRAYER TIMES
+   ========================================================= */
+document.getElementById('editPrayerBtn').addEventListener('click', ()=>{
+  const f = document.getElementById('prayerEditFields');
+  f.innerHTML = PRAYER_KEYS.map(k=>`
+    <label style="display:block;font-size:.85rem;margin-bottom:6px">${k}
+      <input type="time" data-prayer="${k}" value="${state.prayers[k]}" style="margin-top:4px">
+    </label>
+  `).join('');
+  openModal('prayerModal');
+});
+function savePrayerTimes(){
+  document.querySelectorAll('[data-prayer]').forEach(inp=>{
+    if(inp.value) state.prayers[inp.dataset.prayer] = inp.value;
+  });
+  save(); renderPrayerGrid(); updateDateline();
+  closeModal('prayerModal');
+}
+
+/* =========================================================
+   BACKUP / RESTORE
+   ========================================================= */
+function downloadJSON(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `subuh-backup-${getTodayStr()}.json`;
+  a.click();
+}
+function restoreJSON(){
+  const f = document.getElementById('restoreFile').files[0];
+  if(!f){ alert('Choose a JSON file first'); return; }
+  const r = new FileReader();
+  r.onload = e=>{
+    try{
+      const data = JSON.parse(e.target.result);
+      if(data.sections) state.sections = data.sections;
+      if(data.checks) state.checks = data.checks;
+      if(data.notes) state.notes = data.notes;
+      if(data.prayers) state.prayers = data.prayers;
+      if(data.schedule) state.schedule = data.schedule;
+      if(data.weeklyTemplate) state.weeklyTemplate = data.weeklyTemplate;
+      if(data.budget) state.budget = data.budget;
+      
+      for (let date in state.schedule) {
+        const obj = state.schedule[date];
+        if (obj && obj.start && !obj.shifts) {
+          obj.shifts = [{ start: obj.start, end: obj.end }];
+          delete obj.start;
+          delete obj.end;
+        }
+      }
+      if (state.weeklyTemplate) {
+        state.weeklyTemplate.forEach(obj => {
+          if (obj && obj.start && !obj.shifts) {
+            obj.shifts = [{ start: obj.start, end: obj.end }];
+            delete obj.start;
+            delete obj.end;
+          }
+        });
+      }
+
+      save(); renderChecklist(); renderPrayerGrid(); renderWorkSchedule();
+      notesBox.value = state.notes;
+      closeModal('backupModal');
+      alert('Restored!');
+    }catch(err){ alert('Restore failed: '+err.message); }
+  };
+  r.readAsText(f);
+}
+function resetAll(){
+  if(!confirm('Reset ALL data?')) return;
+  localStorage.removeItem(STORAGE);
+  location.reload();
+}
+
+/* =========================================================
+   INIT & TIMERS
+   ========================================================= */
+function tick(){
+  updateDateline();
+  renderPrayerGrid();
+  updateShiftTimer();
+}
+function init(){
+  load();
+  document.body.dataset.theme = state.theme;
+  if (notesBox) notesBox.value = state.notes || '';
+  renderChecklist();
+  renderPrayerGrid();
+  renderWorkSchedule();
+  tick();
+}
+init();
+
+setInterval(() => {
+  const now = new Date();
+  const next = getNextPrayer(now);
+  if(next){
+    const diffMs = next.date - now;
+    const diffH = String(Math.floor(diffMs / 3600000)).padStart(2,'0');
+    const diffM = String(Math.floor((diffMs % 3600000) / 60000)).padStart(2,'0');
+    const diffS = String(Math.floor((diffMs % 60000) / 1000)).padStart(2,'0');
+    const diffMsOnly = String(diffMs % 1000).padStart(3,'0').substring(0,2);
+    const el = document.querySelector('.dateline .countdown');
+    if(el) el.textContent = `(${diffH}:${diffM}:${diffS}:${diffMsOnly})`;
+  }
+}, 50);
+
+setInterval(() => { renderPrayerGrid(); updateShiftTimer(); }, 30000);
+
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
